@@ -20,10 +20,16 @@ The game shows a change once you press **Continue** in FM.
   potential first. Change its age or potential in the filters, and save that as your own.
 - The app opens on **My club**: the club you manage, its money, who needs a look (the
   injured, the banned, low morale, the tired, unrest, contracts about to end) and the actions
-  on the whole team one click away. With no club of your own, pick one to follow.
+  on the whole team one click away. **Staff**, beside its team buttons, lists the club's
+  entire staff; click a name to open their profile. With no club of your own, pick one to follow.
 - A club's squad has a button for each of its teams, its B teams too (Real Madrid: First team,
   U19, Castilla, Real Madrid C), and the actions on a team work on each of them.
 - A name in a club's squad or staff opens that person's profile over it, Edit and all.
+- **Current profile** in the top bar opens the player or staff member whose full profile is open in FM27.
+  Keep the profile open while the editor reads it. The editor locates the profile during connection
+  and checks the ID again on every click. It can pick up a newly generated player without a roster reload.
+  Available on Apple silicon with FM27
+  27.0.1 (build 26385295), using the game's local panel history and data, not screenshots.
 - **Ctrl+K** (**⌘K** on macOS) opens one search over players, staff, clubs and the app's
   commands. The tabs (Ctrl+1 to 7), the list's search (Ctrl+F), Edit (Ctrl+E), Apply (Ctrl+S)
   and Reload data (Ctrl+R) have shortcuts too, with ⌘ on macOS.

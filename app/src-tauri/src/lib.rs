@@ -1,6 +1,8 @@
 mod boost;
 mod bridge;
 mod careers;
+#[cfg(target_os = "macos")]
+mod current_person;
 mod development;
 mod self_update;
 
@@ -166,6 +168,8 @@ const EXPORTS_FOLDER: &str = "FMLIBRE_EXPORTS";
 struct Connection {
     /// Shared with what reads the game beside the connection (see `AppState::read_beside`).
     session: Arc<Session>,
+    #[cfg(target_os = "macos")]
+    report_tabs: current_person::ReportTabs,
     players: PlayerIndex,
     /// Whether the players' secondary nationalities and trainings have been read into their summaries (see
     /// `read_relations`), and whether their injuries and bans have (see `read_medical`).
@@ -1127,8 +1131,14 @@ impl Connection {
         // The game may have loaded a save or moved on since the checks last ran; the date the lists' ages are worked
         // out from is one of them.
         session.recheck();
+        #[cfg(target_os = "macos")]
+        let mut report_tabs = current_person::ReportTabs::default();
         // The file the save is in is looked for beside the lists being read: each takes a while.
         let (file, lists) = std::thread::scope(|scope| {
+            #[cfg(target_os = "macos")]
+            if session.fingerprint == current_person::BUILD {
+                scope.spawn(|| report_tabs = current_person::ReportTabs::locate(&session.process));
+            }
             let file = scope.spawn(|| std::env::var_os(NO_SAVE_FILE).is_none().then(|| session.save_file()).flatten());
             let lists = (|| -> Result<_, Failure> {
                 Ok((PlayerIndex::new(session.players()?), session.staff()?, ClubIndex::new(session.clubs()?)))
@@ -1162,6 +1172,8 @@ impl Connection {
         let people = OnceCell::new();
         let mut connection = Self {
             session,
+            #[cfg(target_os = "macos")]
+            report_tabs,
             players,
             relations_read: false,
             medical_read: false,
@@ -2495,6 +2507,8 @@ impl Connection {
             editable: self.session.process.can_write() && self.session.writes_allowed(),
             writable: self.session.process.can_write(),
             known_build: self.session.known_build(),
+            #[cfg(target_os = "macos")]
+            reads_current_person: self.session.fingerprint == current_person::BUILD,
             gender_known: self.session.layout.player.gender.is_some() && self.session.layout.staff.gender.is_some(),
             made_by_game_known: self.session.layout.player.made_by_game.is_some(),
             owns_clubs: !self.human_clubs.is_empty(),
@@ -4967,6 +4981,8 @@ struct ConnectionInfo {
     writable: bool,
     /// Whether the editor has a profile for this build of the game: one it was checked with.
     known_build: bool,
+    #[cfg(target_os = "macos")]
+    reads_current_person: bool,
     /// Whether the layout tells women from men, players and staff alike: the lists offer that filter only then.
     gender_known: bool,
     /// Whether the layout places the game's mark of the players it made: the player list offers the newgens' filter
@@ -9319,6 +9335,8 @@ pub fn run() {
             set_favourite,
             note_opened,
             players_by_uid,
+            #[cfg(target_os = "macos")]
+            current_person::current_person,
             staff_by_uid,
             clubs_by_uid,
             unfreeze_all,
