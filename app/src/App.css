@@ -9479,6 +9479,13 @@ kbd {
   gap: 12px;
 }
 
+.masthead .current-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.masthead.tighter .current-person span,
 .masthead.tight .palette-open-label {
   display: none;
 }
