@@ -4,6 +4,7 @@ mod careers;
 mod development;
 mod planner;
 mod self_update;
+mod shaping;
 mod watching;
 
 use std::cell::OnceCell;
@@ -3738,8 +3739,15 @@ impl Connection {
 
     /// Marks the change `id` undone now, in the log and in the history of the career.
     /// Writes `edits` to the player, member of staff, club or national team `uid`, each a value of one field: a value
-    /// the game holds already writes nothing, one written is logged, and one refused is said with why.
-    fn apply_edits(&mut self, entity: Entity, uid: u32, edits: Vec<FieldEdit>) -> Result<ApplyReport, Failure> {
+    /// the game holds already writes nothing, one written is logged (in the batch `batch`, when it is part of one), and
+    /// one refused is said with why.
+    fn apply_edits(
+        &mut self,
+        entity: Entity,
+        uid: u32,
+        edits: Vec<FieldEdit>,
+        batch: Option<u32>,
+    ) -> Result<ApplyReport, Failure> {
         let (target, name) = self.target(entity, uid)?;
         let mut report = ApplyReport { applied: Vec::new(), failed: Vec::new() };
         for edit in edits {
@@ -3750,7 +3758,7 @@ impl Connection {
             match written {
                 // Already the value asked for: nothing was written.
                 Ok(change) if change.old == change.new => {}
-                Ok(change) => report.applied.push(self.log_change(change, name.clone(), None)),
+                Ok(change) => report.applied.push(self.log_change(change, name.clone(), batch)),
                 Err(err) => {
                     let error = self.with_names(err.into());
                     report.failed.push(FailedEdit { field: edit.field, value: edit.value, error });
@@ -7216,7 +7224,7 @@ async fn apply_edits(
         let state = app.state::<AppState>();
         let mut guard = state.lock()?;
         let connection = guard.as_mut().ok_or_else(not_connected)?;
-        connection.apply_edits(entity, uid, edits)
+        connection.apply_edits(entity, uid, edits, None)
     })
     .await?
 }
@@ -7282,7 +7290,7 @@ fn apply_template(
     let connection = guard.as_mut().ok_or_else(not_connected)?;
     let template = kept_template(&folders, &name)?;
     connection.refuse_after_load()?;
-    connection.apply_edits(template.entity, uid, template.values)
+    connection.apply_edits(template.entity, uid, template.values, None)
 }
 
 /// The template called `name` among those kept.
@@ -9474,6 +9482,8 @@ pub fn run() {
             planner::youth_quality,
             planner::player_future,
             planner::prospects,
+            shaping::typical_attributes,
+            shaping::apply_values,
             watching::watch_lists,
             watching::watch_news,
             watching::watch_list,

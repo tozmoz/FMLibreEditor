@@ -70,6 +70,7 @@ mod timeline;
 mod transfer;
 mod transfer_plan;
 mod tree;
+mod typical;
 mod unity;
 mod watch;
 mod wonderkids;
@@ -168,7 +169,7 @@ pub use scout_lists::{
 pub use scouting::{
     Buyer, ClubTactic, ElevenOf, Fitting, LIKELY, Line, NOT_FOR_SALE, Phase, Purpose, ROLES, Reason, Role,
     RoleAttribute, RoleFit, SCOUT_POSITIONS, ScoutError, ScoutOrder, ScoutPosition, ScoutRequest, Scouted, Side,
-    Suggestion, TacticSlot, role, role_fit, role_of_mask, scout_position,
+    Suggestion, TacticSlot, role, role_fit, role_of_mask, roles_at, scout_position,
 };
 pub use session::{
     ArraySource, FinanceClass, IGNORE_PROFILES, SaveVouched, Session, SessionError, find_game, profiles_ignored,
@@ -200,6 +201,7 @@ pub use transfer_plan::{
     Candidate, PLANNED_WEEKS, PlacePlan, PlanMember, PlanMove, PlanRequest, PlannedPlace, TransferPlan,
 };
 pub use tree::Tree;
+pub use typical::{Typical, TypicalAttribute, TypicalRequest, typical_player};
 pub use watch::{
     Keeps, MOST_LISTS, MOST_NOTICES, MOST_WATCHED, Notice, NoticeKind, OwnClub, Told, Watch, WatchList, Watched,
     WatchedRow, World,

@@ -18,7 +18,7 @@ const source = readFileSync(join(app, "src", "personality.ts"), "utf8");
 const { outputText } = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { personalityType } = await import(`data:text/javascript,${encodeURIComponent(outputText)}`);
+const { personalityType, typesFor, valuesFor } = await import(`data:text/javascript,${encodeURIComponent(outputText)}`);
 
 /** "Low Self-Belief" → "lowSelfBelief", the key personality.ts uses. */
 const keyOf = (name) => {
@@ -51,4 +51,28 @@ for (const line of lines) {
   }
 }
 console.log(`${lines.length - failed} of ${lines.length} cases match`);
-process.exit(failed === 0 ? 0 : 1);
+
+// The values the player builder gives for a type have the game call him that, wherever he starts from.
+let missed = 0;
+let tried = 0;
+for (const age of [17, 28]) {
+  for (const newgen of [false, true]) {
+    const player = { age, newgen, devotedClub: false };
+    for (const start of [1, 5, 10, 15, 20]) {
+      const values = Object.fromEntries(
+        ["determination", "leadership", "ambition", "loyalty", "pressure", "professionalism", "sportsmanship", "temperament"]
+          .map((key) => [key, start]),
+      );
+      for (const type of typesFor(player)) {
+        tried++;
+        const found = valuesFor(type, values, player);
+        if (found === null || personalityType(found, player) !== type) {
+          missed++;
+          console.error(`${type} at ${age}, newgen ${newgen}, from ${start}: ${JSON.stringify(found)}`);
+        }
+      }
+    }
+  }
+}
+console.log(`${tried - missed} of ${tried} wanted types reached`);
+process.exit(failed === 0 && missed === 0 ? 0 : 1);

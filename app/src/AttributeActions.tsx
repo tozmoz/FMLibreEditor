@@ -186,7 +186,7 @@ export function AttributeActions({
         )}
         {/* Last in the row, at its end: the ready-made sets of changes, of which Max attributes is the plainest. */}
         {entity === "player" ? (
-          <RecipeMenu entity="player" uid={uid} name={details.name} age={details.age} />
+          <RecipeMenu entity="player" uid={uid} name={details.name} age={details.age} player={details} />
         ) : (
           <RecipeMenu entity="staff" uid={uid} name={details.name} />
         )}

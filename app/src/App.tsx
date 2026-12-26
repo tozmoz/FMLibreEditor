@@ -539,6 +539,7 @@ function App() {
   const arrangesLoans = connection?.arrangesLoans ?? false;
   const arrangesSellOn = connection?.arrangesSellOn ?? false;
   const arrangesProfitShare = connection?.arrangesProfitShare ?? false;
+  const gameDate = connection?.gameDate ?? null;
   const editor = useMemo(
     () => ({
       editable,
@@ -547,9 +548,10 @@ function App() {
       arrangesLoans,
       arrangesSellOn,
       arrangesProfitShare,
+      gameDate,
       onEdited: edited,
     }),
-    [editable, note, arrangesTransfers, arrangesLoans, arrangesSellOn, arrangesProfitShare, edited],
+    [editable, note, arrangesTransfers, arrangesLoans, arrangesSellOn, arrangesProfitShare, gameDate, edited],
   );
 
   // With edits pending in the open profile, leaving for another view asks first.

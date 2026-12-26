@@ -148,6 +148,12 @@ shows them.
   before anything is written and taken back with one Undo. Make a wonderkid (21 or younger),
   Injury-proof and Extend his career for a player; Make the club rich and Top facilities for a
   club. A recipe only ever raises a value to what it gives: one that is better already stays.
+- **Copy from players**: a player takes attributes, personality, ability, positions, feet or
+  traits from up to four others: each group from the player you pick, whole or in part (40% of
+  his value and 60% of the player's own, say).
+- **Build a player**: new attributes for an age, a position, a role, a kind of player, strengths
+  and weaknesses, spread as the game's own players of that position have them, until they fit the
+  current ability you ask for. It also sets the potential, the feet and the personality.
 - A national team's squad has Team at its best, the other team actions and the freezes too.
 
 ## Freeze

@@ -19,7 +19,7 @@ import { describeError } from "./format";
 import { focusControl } from "./inputFocus";
 import { editText, fieldLabel } from "./labels";
 import { GOALKEEPER_RATING } from "./playerAttributes";
-import type { EditEntity, EditField, FieldValues, LoggedChange } from "./types";
+import type { EditEntity, EditField, FieldValues, FmDate, LoggedChange } from "./types";
 
 /** What the app tells the profiles about editing. */
 export interface EditorState {
@@ -36,6 +36,8 @@ export interface EditorState {
   arrangesLoans: boolean;
   arrangesSellOn: boolean;
   arrangesProfitShare: boolean;
+  /** The day the game is on; null where it cannot be read. */
+  gameDate: FmDate | null;
   /** Called after changes were written or undone: the lists, the open profile and the change log read again. */
   onEdited: () => void;
 }
@@ -47,6 +49,7 @@ export const EditorContext = createContext<EditorState>({
   arrangesLoans: false,
   arrangesSellOn: false,
   arrangesProfitShare: false,
+  gameDate: null,
   onEdited: () => {},
 });
 

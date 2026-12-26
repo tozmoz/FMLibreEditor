@@ -220,8 +220,8 @@ export async function run({ app, report, probe }) {
   })()`);
   const tooOld = player.age == null || player.age > 21;
   report.check(
-    "its menu lists the player's three recipes, the wonderkid dimmed and saying why for a player older than 21",
-    JSON.stringify(items.map(([label]) => label)) === JSON.stringify(["Make a wonderkid", "Injury-proof", "Extend his career"]) &&
+    "its menu lists the player's three recipes and two dialogs, the wonderkid dimmed and saying why for a player older than 21",
+    JSON.stringify(items.map(([label]) => label)) === JSON.stringify(["Make a wonderkid", "Injury-proof", "Extend his career", "Copy from players…", "Build a player…"]) &&
       (items[0][1] === "true") === tooOld && /21 or younger/.test(note.text),
     JSON.stringify(items),
   );

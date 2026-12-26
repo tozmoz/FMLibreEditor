@@ -74,53 +74,160 @@ export interface PersonalityPlayer {
 /** The first players the game makes have UIDs from here: the guess where the newgen flag cannot be read. */
 export const FIRST_NEWGEN_UID = 2_002_000_000;
 
+/** The least and the most a value may be for a rule to hold. */
+type Bounds = readonly [least: number, most: number];
+
+interface PersonalityRule {
+  type: PersonalityType;
+  /** The values the rule looks at; the others may be anything. */
+  needs: Partial<Record<keyof PersonalityValues, Bounds>>;
+  /** For players of 23 or older. */
+  adult?: true;
+  /** For players the game made. */
+  newgen?: true;
+  /** For one who plays for a club among his favourites. */
+  devoted?: true;
+}
+
+const from = (least: number): Bounds => [least, 20];
+const upTo = (most: number): Bounds => [1, most];
+
+/** The rules in the order the game tries them: the first that holds names the type. */
+const RULES: readonly PersonalityRule[] = [
+  {
+    type: "modelCitizen",
+    needs: {
+      determination: from(15), loyalty: from(15), pressure: from(15), professionalism: from(15),
+      sportsmanship: from(15), temperament: from(15), ambition: from(12),
+    },
+  },
+  {
+    type: "perfectionist",
+    needs: { determination: from(14), ambition: from(14), professionalism: from(14), temperament: upTo(9) },
+  },
+  { type: "temperamental", needs: { professionalism: upTo(10), temperament: upTo(4) }, newgen: true },
+  { type: "bornLeader", needs: { leadership: from(19), determination: from(20) }, adult: true },
+  {
+    type: "charismaticLeader",
+    needs: { leadership: from(19), sportsmanship: from(18), temperament: from(18) },
+    adult: true,
+  },
+  { type: "leader", needs: { leadership: from(19) }, adult: true },
+  { type: "modelProfessional", needs: { professionalism: from(20) }, adult: true },
+  { type: "professional", needs: { professionalism: from(18) } },
+  { type: "slack", needs: { determination: upTo(9), professionalism: upTo(1) }, newgen: true },
+  { type: "casual", needs: { determination: upTo(9), professionalism: upTo(4) }, newgen: true },
+  { type: "driven", needs: { determination: from(18), ambition: from(12) } },
+  { type: "mercenary", needs: { ambition: from(16), loyalty: upTo(3) }, newgen: true },
+  { type: "fickle", needs: { ambition: from(16), loyalty: upTo(6) }, newgen: true },
+  { type: "veryAmbitious", needs: { ambition: from(20), loyalty: upTo(9) } },
+  { type: "ambitious", needs: { ambition: from(16), loyalty: upTo(9) } },
+  { type: "determined", needs: { determination: from(18) } },
+  { type: "unambitious", needs: { ambition: upTo(5), loyalty: from(11) }, newgen: true },
+  { type: "unsporting", needs: { sportsmanship: upTo(1), determination: from(11) }, newgen: true },
+  { type: "realist", needs: { sportsmanship: upTo(4), determination: from(11) }, newgen: true },
+  { type: "honest", needs: { sportsmanship: from(20), determination: upTo(9) } },
+  { type: "sporting", needs: { sportsmanship: from(18), determination: upTo(9) } },
+  { type: "easilyDiscouraged", needs: { determination: upTo(1), ambition: upTo(9) }, newgen: true },
+  { type: "lowDetermination", needs: { determination: upTo(5), ambition: upTo(9) }, newgen: true },
+  // The loyal types have no lower bound on ambition: a newgen with little is Unambitious first.
+  { type: "devoted", needs: { loyalty: from(20), ambition: upTo(7) }, devoted: true },
+  { type: "veryLoyal", needs: { loyalty: from(20), ambition: upTo(7) } },
+  { type: "loyal", needs: { loyalty: from(18), ambition: upTo(7) } },
+  { type: "spineless", needs: { determination: upTo(9), pressure: upTo(1) }, newgen: true },
+  { type: "lowSelfBelief", needs: { determination: upTo(9), pressure: upTo(3) }, newgen: true },
+  { type: "ironWilled", needs: { determination: from(15), pressure: from(20) } },
+  { type: "resilient", needs: { determination: from(15), pressure: from(17) } },
+  { type: "lightHearted", needs: { pressure: from(15), sportsmanship: from(15), temperament: from(10) } },
+  { type: "spirited", needs: { pressure: from(15), professionalism: from(11), temperament: from(10) } },
+  { type: "resolute", needs: { determination: from(15), professionalism: from(15) } },
+  { type: "jovial", needs: { pressure: from(15), professionalism: upTo(10), temperament: from(10) } },
+  { type: "fairlyDetermined", needs: { determination: from(15) } },
+  { type: "fairlyProfessional", needs: { professionalism: from(15) } },
+  { type: "fairlyAmbitious", needs: { ambition: from(15) } },
+  { type: "fairlyLoyal", needs: { loyalty: from(15) } },
+  { type: "fairlySporting", needs: { sportsmanship: from(15) } },
+];
+
+/** Whether the rule is one the game tries for this player, whatever his values. */
+const isFor = (rule: PersonalityRule, player: PersonalityPlayer): boolean =>
+  (!rule.adult || player.age >= 23) &&
+  (!rule.newgen || player.newgen) &&
+  (!rule.devoted || player.devotedClub === true);
+
+const boundsOf = (rule: PersonalityRule) =>
+  Object.entries(rule.needs) as [keyof PersonalityValues, Bounds][];
+
+const holds = (rule: PersonalityRule, values: PersonalityValues): boolean =>
+  boundsOf(rule).every(([key, [least, most]]) => values[key] >= least && values[key] <= most);
+
 /** The personality type the game gives a player with `values`. */
 export function personalityType(values: PersonalityValues, player: PersonalityPlayer): PersonalityType {
-  const { determination: d, leadership: l, ambition: a, loyalty: lo, pressure: p } = values;
-  const { professionalism: pr, sportsmanship: s, temperament: t } = values;
-  const adult = player.age >= 23;
-  const newgen = player.newgen;
-  const rules: [PersonalityType, boolean][] = [
-    ["modelCitizen", d >= 15 && lo >= 15 && p >= 15 && pr >= 15 && s >= 15 && t >= 15 && a >= 12],
-    ["perfectionist", d >= 14 && a >= 14 && pr >= 14 && t <= 9],
-    ["temperamental", newgen && pr <= 10 && t <= 4],
-    ["bornLeader", adult && l >= 19 && d >= 20],
-    ["charismaticLeader", adult && l >= 19 && s >= 18 && t >= 18],
-    ["leader", adult && l >= 19],
-    ["modelProfessional", adult && pr >= 20],
-    ["professional", pr >= 18],
-    ["slack", newgen && d <= 9 && pr <= 1],
-    ["casual", newgen && d <= 9 && pr <= 4],
-    ["driven", d >= 18 && a >= 12],
-    ["mercenary", newgen && a >= 16 && lo <= 3],
-    ["fickle", newgen && a >= 16 && lo <= 6],
-    ["veryAmbitious", a >= 20 && lo <= 9],
-    ["ambitious", a >= 16 && lo <= 9],
-    ["determined", d >= 18],
-    ["unambitious", newgen && a <= 5 && lo >= 11],
-    ["unsporting", newgen && s <= 1 && d >= 11],
-    ["realist", newgen && s <= 4 && d >= 11],
-    ["honest", s >= 20 && d <= 9],
-    ["sporting", s >= 18 && d <= 9],
-    ["easilyDiscouraged", newgen && d <= 1 && a <= 9],
-    ["lowDetermination", newgen && d <= 5 && a <= 9],
-    // The loyal types have no lower bound on ambition: a newgen with little is Unambitious first.
-    ["devoted", lo >= 20 && a <= 7 && player.devotedClub === true],
-    ["veryLoyal", lo >= 20 && a <= 7],
-    ["loyal", lo >= 18 && a <= 7],
-    ["spineless", newgen && d <= 9 && p <= 1],
-    ["lowSelfBelief", newgen && d <= 9 && p <= 3],
-    ["ironWilled", d >= 15 && p >= 20],
-    ["resilient", d >= 15 && p >= 17],
-    ["lightHearted", p >= 15 && s >= 15 && t >= 10],
-    ["spirited", p >= 15 && pr >= 11 && t >= 10],
-    ["resolute", d >= 15 && pr >= 15],
-    ["jovial", p >= 15 && pr <= 10 && t >= 10],
-    ["fairlyDetermined", d >= 15],
-    ["fairlyProfessional", pr >= 15],
-    ["fairlyAmbitious", a >= 15],
-    ["fairlyLoyal", lo >= 15],
-    ["fairlySporting", s >= 15],
-  ];
-  return rules.find(([, holds]) => holds)?.[0] ?? "balanced";
+  return RULES.find((rule) => isFor(rule, player) && holds(rule, values))?.type ?? "balanced";
+}
+
+/** The types this player can be given: some are only for players of 23 or older, or for those the game made. */
+export function typesFor(player: PersonalityPlayer): PersonalityType[] {
+  return PERSONALITY_TYPES.filter((type) => {
+    const rule = RULES.find((other) => other.type === type);
+    return rule === undefined || isFor(rule, player);
+  });
+}
+
+/** How many rules that come first are put out of the way before giving up. */
+const MOST_STEPS = 60;
+
+/**
+ * The values closest to `values` that make the game call this player `type`: each value the type's own rule looks at
+ * moved into its bounds, then, for every rule the game tries first that would still hold, the value moved out of it
+ * that has the least way to go. Null for a type this player cannot have.
+ */
+export function valuesFor(
+  type: PersonalityType,
+  values: PersonalityValues,
+  player: PersonalityPlayer,
+): PersonalityValues | null {
+  const wanted = RULES.find((rule) => rule.type === type);
+  if (wanted !== undefined && !isFor(wanted, player)) {
+    return null;
+  }
+  const next = { ...values };
+  // How far each value may go: the type's own bounds first, narrowed by every rule put out of the way.
+  const room = {} as Record<keyof PersonalityValues, [number, number]>;
+  for (const key of Object.keys(next) as (keyof PersonalityValues)[]) {
+    const [least, most] = wanted?.needs[key] ?? [1, 20];
+    room[key] = [least, most];
+    next[key] = Math.min(most, Math.max(least, next[key]));
+  }
+  for (let step = 0; step < MOST_STEPS; step++) {
+    const first = RULES.find((rule) => isFor(rule, player) && holds(rule, next));
+    if ((first?.type ?? "balanced") === type) {
+      return next;
+    }
+    if (first === undefined) {
+      return null;
+    }
+    // Out of the first rule's bounds, where the room lets a value go: the shortest way.
+    let best: { key: keyof PersonalityValues; to: number; way: number } | null = null;
+    for (const [key, [least, most]] of boundsOf(first)) {
+      for (const to of [least - 1, most + 1]) {
+        const [low, high] = room[key];
+        const way = Math.abs(to - next[key]);
+        if (to >= Math.max(1, low) && to <= Math.min(20, high) && (best === null || way < best.way)) {
+          best = { key, to, way };
+        }
+      }
+    }
+    if (best === null) {
+      return null;
+    }
+    // It stays out of that rule from here on.
+    if (best.to < next[best.key]) {
+      room[best.key][1] = best.to;
+    } else {
+      room[best.key][0] = best.to;
+    }
+    next[best.key] = best.to;
+  }
+  return null;
 }
