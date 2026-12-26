@@ -135,6 +135,9 @@ const errors: ErrorTexts = {
   "template.empty": () => "選んだ変更に、テンプレートに入れられる値はありません。",
   "template.mixed": () => "テンプレートには1種類の値しか入れられません。選手だけ、スタッフだけ、またはクラブだけの変更を選んでください。",
   "template.full": () => "これ以上テンプレートを作れません。先に1つ削除してください。",
+  "freezer.limits": (p) =>
+    `限度は順序どおりで、${p.min}～${p.max}の範囲にしてください。`,
+  "freezer.until": () => `その日はもう過ぎています。`,
   "team.noTactics": () => "このチームが戦術をどれだけ理解しているか読み取れません：このバージョンのゲームではまだ確認されていないか、チームがあなたの選んだ戦術を使っていません。",
   "guard.unknownBuild": () =>
     "このバージョンのゲームは FMLibreEditor で未確認のため、ゲームへの書き込みは行いません。上部のお知らせの" +
@@ -2893,13 +2896,16 @@ export const ja: Strings = {
     boostedTag: "強化中",
     boostedTagTitle: "ゲーム内の日付が変わるまで能力値が最高になっています",
     frozen: "固定中",
-    frozenTitle: (attributes: boolean, fitness: boolean, positions: boolean): string => {
+    frozenTitle: (attributes: boolean, fitness: boolean, positions: boolean, rules: boolean): string => {
+      if (rules && !attributes && !fitness && !positions) {
+        return "一部の項目が個別に固定されています";
+      }
       const frozen = [
         ...(attributes ? ["能力値"] : []),
         ...(fitness ? ["コンディション", "試合勘"] : []),
         ...(positions ? ["ポジション"] : []),
       ];
-      return `${frozen.join("・")}が固定されています`;
+      return `${frozen.join("・")}が固定されています${rules ? "（一部の項目は個別にも固定）" : ""}`;
     },
   },
 
@@ -4270,6 +4276,86 @@ export const ja: Strings = {
         },
       ],
     } as Record<string, { title: string; text: string }[]>,
+  },
+
+  freezer: {
+    menu: "固定一覧…",
+    byAttribute: "能力値ごと…",
+    title: "能力値ごとに固定",
+    values: "項目",
+    add: "追加…",
+    wholeGroups: "グループ全体",
+    abilities: "能力",
+    remove: (name: string) => `${name}を外す`,
+    rule: "ルール",
+    rules: {
+      keep: "悪化させない",
+      exact: "変化させない",
+      least: "下限",
+      most: "上限",
+      between: "範囲内",
+    },
+    notes: {
+      keep: "伸びた分はそのまま保たれます。",
+      exact: "良くても悪くても、変化はすべて元に戻します。",
+      limits: "範囲外の値は近い方の限度になります。",
+    },
+    leastInput: "下限",
+    mostInput: "上限",
+    until: "期限",
+    noEnd: "無期限",
+    aDay: "日付を指定",
+    lastDay: "最終日",
+    ruleKeep: "悪化させない",
+    ruleExact: (value: number) => `${value}のまま`,
+    ruleLeast: (value: number) => `${value}以上`,
+    ruleMost: (value: number) => `${value}以下`,
+    ruleBoth: (least: number, most: number) => `${least}～${most}`,
+    untilDay: (day: string) => `${day}まで`,
+    ended: (day: string) => `${day}に終了`,
+    table: "この人物のルール",
+    value: "項目",
+    removeRule: (name: string) => `${name}のルールを削除`,
+    none: "個別に固定している項目はまだありません。",
+    hint: "アプリを開いて接続している間だけ保たれます。",
+    freeze: "固定",
+    takeOff: "ルールを外す",
+    all: "固定一覧…",
+    close: "閉じる",
+    frozenValues: (count: number) => `${format(count)}項目を固定しました`,
+    frozenFor: (count: number) => `${playerCount(count)}を固定しました`,
+    takenOff: (count: number) => `${playerCount(count)}のルールを外しました`,
+    removed: (name: string) => `${name}のルールを削除しました`,
+    listTitle: "固定一覧",
+    listNote: "FMLibreEditorを開いている間、このセーブで保っているものです。",
+    filter: "名前かクラブで絞り込み",
+    kindLabel: "種類",
+    allKinds: "すべて",
+    byAttributeKind: "能力値ごと",
+    kinds: {
+      attributes: "能力値",
+      fitness: "コンディションと試合勘",
+      positions: "ポジション",
+      money: "資金",
+      development: "成長速度",
+    },
+    name: "名前",
+    held: "固定内容",
+    heldValues: (names: string, rule: string) => `${names}：${rule}`,
+    balance: (amount: string) => `残高：${amount}以上`,
+    paced: (pace: string) => `成長：${pace}`,
+    unfreezeColumn: "固定を解除",
+    unfreeze: (name: string) => `${name}の固定を解除`,
+    edit: "編集",
+    editName: (name: string) => `${name}のルールを編集`,
+    empty: "このセーブで固定しているものはありません。",
+    noMatch: "一致するものはありません。",
+    count: (count: number) => `固定${format(count)}件`,
+    shownOf: (shown: number, total: number) => `${format(total)}件中${format(shown)}件`,
+    unfreezeAll: "すべて解除",
+    unfreezeShown: (count: number) => `表示中の${format(count)}件を解除`,
+    confirm: (count: number) => `${format(count)}件の固定を解除しますか？`,
+    unfroze: (count: number) => `${format(count)}件を解除しました`,
   },
 
   career: {

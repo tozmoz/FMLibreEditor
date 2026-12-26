@@ -47,8 +47,8 @@ signed: [Code signing policy](#code-signing-policy).
   bonuses and clauses, reputation, finances and stadiums.
 - **Fix in one click:** heal injuries, lift bans, remove unhappiness, raise morale and
   fitness, for one player or a whole team.
-- **Freeze:** a player's attributes, energy and match sharpness, or a club's money, so they do
-  not go down while the app runs.
+- **Freeze:** a player's attributes, all or just the ones you pick, his energy and match
+  sharpness, or a club's money, so they do not go down while the app runs.
 - **Move people:** transfer, swap or release players, sign free agents, move staff between
   clubs. A transfer or a loan can also be left for the game to make, so it shows in the
   player's career history.

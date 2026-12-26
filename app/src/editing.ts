@@ -30,6 +30,10 @@ import type {
   FieldValues,
   FmDate,
   FreezeKind,
+  FreezeRow,
+  RuleHold,
+  RuleRow,
+  Unfreeze,
   LoggedChange,
   MarkInfo,
   MassFilters,
@@ -106,6 +110,28 @@ export const setCompetitionRules = (competition: number, changes: RuleInput[]) =
  * the loan ends then already.
  */
 export const recallLoan = (uid: number) => call<LoggedChange | null>("recall_loan", { uid });
+
+/** The rules that hold single values of the player or member of staff `uid`. */
+export const attributeRules = (entity: "player" | "staff", uid: number) =>
+  call<RuleRow[]>("attribute_rules", { entity, uid });
+
+/**
+ * Gives each of the people `uids` the rule `hold` for each of `fields`, until the day `until` is over; with no
+ * `hold`, takes their rules for those fields away. `changed` counts people.
+ */
+export const setAttributeRules = (
+  entity: "player" | "staff",
+  uids: number[],
+  fields: string[],
+  hold: RuleHold | null,
+  until: FmDate | null,
+) => call<TeamFreeze>("set_attribute_rules", { entity, uids, fields, hold, until });
+
+/** Everything frozen in the career, sorted by kind, then name. */
+export const freezes = () => call<FreezeRow[]>("freezes");
+
+/** Lets go of what each of `rows` names; how many of them were on. */
+export const unfreeze = (rows: Unfreeze[]) => call<number>("unfreeze", { rows });
 
 /** Freezes the money of the club `club`, or unfreezes it; the clubs whose money is frozen now. */
 export const freezeMoney = (club: number, frozen: boolean) => call<number[]>("freeze_money", { club, frozen });

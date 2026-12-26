@@ -37,6 +37,7 @@ import {
   undoChange,
 } from "./editing";
 import { describeError, formatDate, formatNumber } from "./format";
+import { FreezeRulesButton } from "./FreezeRulesDialog";
 import { TacticsDialog } from "./TacticsDialog";
 import { intlLocale } from "./i18n";
 import { InfoTip } from "./InfoTip";
@@ -45,6 +46,7 @@ import {
   appText,
   developmentText,
   fieldLabel,
+  freezerText,
   homeText,
   massEditText,
   positionLabel,
@@ -58,6 +60,7 @@ import { percentText } from "./MedicalGroup";
 import { PlayerDialog } from "./PlayerProfile";
 import { AbilityChange, useEarlierAbilities } from "./PlayerProgress";
 import type { Loaded, PanelIds } from "./ProfileParts";
+import { refusalLines } from "./refusals";
 import { SkeletonRows } from "./Skeleton";
 import { SortHeader } from "./SortHeader";
 import { SquadRowMenu, type RowAction } from "./SquadRowMenu";
@@ -71,7 +74,6 @@ import type {
   EarlierAbility,
   FreezeKind,
   LoggedChange,
-  MassReport,
   MatchDay,
   SquadPlayer,
   SquadSort,
@@ -236,15 +238,6 @@ export interface Result {
 async function undoOne(change: LoggedChange): Promise<BatchUndo> {
   await undoChange(change.id);
   return { undone: 1, failed: [] };
-}
-
-/** Most refusals the line under the buttons lists. */
-const PROBLEMS_SHOWN = 5;
-
-/** The changes of a team action the game refused: whose and why; the first few, then how many more. */
-export function refusalLines(failed: MassReport["failed"]): string[] {
-  const lines = failed.slice(0, PROBLEMS_SHOWN).map(({ name, error }) => text.refused(name, describeError(error)));
-  return failed.length > PROBLEMS_SHOWN ? [...lines, massEditText.more(failed.length - PROBLEMS_SHOWN)] : lines;
 }
 
 /** What freezing or unfreezing `kind` for a whole team came to, by how many players it froze or unfroze now. */
@@ -1163,6 +1156,13 @@ export function TeamFreezes({ team, editable, busy, onFreeze, onBoost, onDevelop
       ))}
       {/* What freezing covers, then how it works. */}
       <InfoTip label={appText.freezeInfo.label} note={`${text.freezeHint} ${appText.freezeInfo.note}`} />
+      <FreezeRulesButton
+        entity="player"
+        people={team.players.map(({ uid, name }) => ({ uid, name }))}
+        subject={`${teamLabel(team)} · ${text.players(total)}`}
+        disabled={!editable || total === 0}
+        note={!editable ? readOnlyNote : total === 0 ? text.empty : freezerText.title}
+      />
       {onBoost && (
         <>
           <FreezeBox
@@ -1459,10 +1459,15 @@ function Tags({ player }: { player: SquadPlayer }) {
           </span>
         )
       )}
-      {(player.attributesFrozen || player.fitnessFrozen || player.positionsFrozen) && (
+      {(player.attributesFrozen || player.fitnessFrozen || player.positionsFrozen || player.rules > 0) && (
         <span
           className="tag frozen"
-          title={text.frozenTitle(player.attributesFrozen, player.fitnessFrozen, player.positionsFrozen)}
+          title={text.frozenTitle(
+            player.attributesFrozen,
+            player.fitnessFrozen,
+            player.positionsFrozen,
+            player.rules > 0,
+          )}
         >
           {text.frozen}
         </span>

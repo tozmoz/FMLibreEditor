@@ -12546,3 +12546,112 @@ kbd {
     transition-duration: 1ms !important;
   }
 }
+
+/* A button that reads as a link: By attribute… beside a box that freezes, and the names in the list of all freezes. */
+button.link-button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  text-decoration: underline transparent;
+  text-underline-offset: 3px;
+}
+
+button.link-button:is(:hover, :focus-visible):not(:disabled) {
+  border: 0;
+  background: none;
+  text-decoration-color: currentColor;
+}
+
+/* Freeze by attribute and the list of all freezes (see FreezeRulesDialog.tsx and FreezesDialog.tsx). */
+.modal.freezes-dialog {
+  width: min(760px, 100%);
+}
+
+.freeze-rule-line,
+.freezes-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.freeze-rule-line > label {
+  min-width: 7rem;
+}
+
+.freeze-rule-line input[type="number"] {
+  width: 5rem;
+}
+
+.freezes-filters {
+  flex-direction: row;
+}
+
+.freezes-filters input {
+  width: 16rem;
+}
+
+.freeze-none {
+  margin: 0;
+}
+
+.freezes-dialog .mass-table-wrap {
+  max-height: 50vh;
+}
+
+.mass-grid.freeze-rules td,
+.mass-grid.freezes-grid td {
+  white-space: normal;
+}
+
+.freeze-rules tr.ended td {
+  color: var(--muted);
+}
+
+.freeze-line-held {
+  display: block;
+}
+
+.freeze-remove {
+  width: 1%;
+  text-align: right;
+}
+
+.mass-grid.freezes-grid .freeze-remove {
+  white-space: nowrap;
+}
+
+.freeze-remove > * {
+  display: inline-grid;
+  vertical-align: middle;
+}
+
+.freeze-remove .freeze-edit {
+  margin-right: 8px;
+}
+
+/* The lock after the name of a value a rule holds. */
+.rule-lock {
+  margin-left: 4px;
+  color: var(--muted);
+}
+
+.rule-lock svg {
+  width: 11px;
+  height: 11px;
+  vertical-align: -1px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.freeze-line .freeze-by-attribute {
+  margin-left: 6px;
+  white-space: nowrap;
+}

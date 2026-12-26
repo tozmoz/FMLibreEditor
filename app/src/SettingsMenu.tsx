@@ -14,7 +14,7 @@ import { CareerDialog } from "./CareerDialog";
 import { CURRENCIES, currency, setCurrency, type Currency } from "./currency";
 import { currencyName, currencySymbolOf } from "./format";
 import { locale, setLocale, type Locale } from "./i18n";
-import { appearanceText, appText, careerText, paletteText } from "./labels";
+import { appearanceText, appText, careerText, freezerText, paletteText } from "./labels";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { THEMES, setTheme, theme as savedTheme, type Theme } from "./theme";
 import type { CareerInfo } from "./types";
@@ -251,6 +251,8 @@ interface SettingsMenuProps {
   onCareer: (career: CareerInfo | null) => void;
   /** Called once the dialog cleared freezes or speeds, so that the lists read the game again. */
   onCareerChanged: () => void;
+  /** Opens the list of everything frozen, offered with the Career dialog. */
+  onFreezes: () => void;
   /** The names of the tabs, in their order, for the Keyboard shortcuts dialog. */
   views: readonly string[];
 }
@@ -261,7 +263,7 @@ interface SettingsMenuProps {
  * open profile are asked about first. A theme takes effect at once and leaves the menu open, so that it can be seen.
  * While the app is `busy` the button waits.
  */
-export function SettingsMenu({ busy, career, onCareer, onCareerChanged, views }: SettingsMenuProps) {
+export function SettingsMenu({ busy, career, onCareer, onCareerChanged, onFreezes, views }: SettingsMenuProps) {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const [careerOpen, setCareerOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -519,20 +521,37 @@ export function SettingsMenu({ busy, career, onCareer, onCareerChanged, views }:
     body = (
       <>
         {career !== null && (
-          <button
-            type="button"
-            role="menuitem"
-            aria-haspopup="dialog"
-            data-item
-            tabIndex={-1}
-            onClick={() => {
-              setAnchor(null);
-              setCareerOpen(true);
-            }}
-          >
-            <span className="currency-sign" aria-hidden="true" />
-            {careerText.menu}
-          </button>
+          <>
+            <button
+              type="button"
+              role="menuitem"
+              aria-haspopup="dialog"
+              data-item
+              tabIndex={-1}
+              onClick={() => {
+                setAnchor(null);
+                setCareerOpen(true);
+              }}
+            >
+              <span className="currency-sign" aria-hidden="true" />
+              {careerText.menu}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              aria-haspopup="dialog"
+              data-item
+              tabIndex={-1}
+              onClick={() => {
+                // Focus goes to the button first: the dialog gives it back there.
+                close();
+                onFreezes();
+              }}
+            >
+              <span className="currency-sign" aria-hidden="true" />
+              {freezerText.menu}
+            </button>
+          </>
         )}
         <button
           type="button"

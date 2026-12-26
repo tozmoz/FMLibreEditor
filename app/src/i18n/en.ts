@@ -146,6 +146,9 @@ const errors: ErrorTexts = {
   "template.empty": () => "None of the picked changes is a value a template can hold.",
   "template.mixed": () => "A template holds values of one kind of thing. Pick changes of players, of staff or of clubs only.",
   "template.full": () => "There is no room for another template. Delete one first.",
+  "freezer.limits": (p) =>
+    `The limits must be in order and between ${p.min} and ${p.max}.`,
+  "freezer.until": () => `That day is over already.`,
   "team.noTactics": () =>
     "The editor cannot read how well this team knows its tactic: this version of the game has not been checked for it, or the team does not play a tactic you pick.",
   "edit.unknownField": (p) => `There is no editable field “${p.field}” here.`,
@@ -3531,7 +3534,10 @@ export const en = {
     boostedTagTitle: "His attributes are at their best until the game's day changes",
     frozen: "Frozen",
     /** Hover text of Frozen: what is frozen, one of them at least. */
-    frozenTitle: (attributes: boolean, fitness: boolean, positions: boolean): string => {
+    frozenTitle: (attributes: boolean, fitness: boolean, positions: boolean, rules: boolean): string => {
+      if (rules && !attributes && !fitness && !positions) {
+        return "Some of his values are frozen by themselves";
+      }
       const frozen = [
         ...(attributes ? ["attributes"] : []),
         ...(fitness ? ["energy", "match sharpness"] : []),
@@ -3539,7 +3545,7 @@ export const en = {
       ];
       const last = frozen.pop() ?? "";
       const listed = frozen.length > 0 ? `${frozen.join(", ")} and ${last}` : last;
-      return `His ${listed} are frozen`;
+      return `His ${listed} are frozen${rules ? ", and some values by themselves" : ""}`;
     },
   },
 
@@ -5080,6 +5086,104 @@ export const en = {
         },
       ],
     } as Record<string, { title: string; text: string }[]>,
+  },
+
+  /** Freezing single values by a rule, and the list of everything frozen in the career. */
+  freezer: {
+    /** The settings menu's item, and the command palette's, that opens the list of all freezes. */
+    menu: "Freezes…",
+    /** The link beside a box that freezes attributes, and the dialog it opens (FreezeRulesDialog), with its parts. */
+    byAttribute: "By attribute…",
+    title: "Freeze by attribute",
+    /** The chosen values, the select that adds one, and the headings of its groups besides the profile's own. */
+    values: "Values",
+    add: "Add…",
+    wholeGroups: "Whole groups",
+    abilities: "Abilities",
+    /** The × of a chosen value's chip, for assistive technology. */
+    remove: (name: string) => `Remove ${name}`,
+    /** The select of the rule, its choices, the one line each says on hover, and the names of the number inputs. */
+    rule: "Rule",
+    rules: {
+      keep: "Does not get worse",
+      exact: "Stays the same",
+      least: "At least",
+      most: "At most",
+      between: "Between",
+    },
+    notes: {
+      keep: "What he gains is kept from then on.",
+      exact: "Every change is taken back, better or worse.",
+      limits: "A value outside them goes to the nearest one.",
+    },
+    leastInput: "Least",
+    mostInput: "Most",
+    /** How long it holds: the select, its choices and the name of the date input. */
+    until: "Until",
+    noEnd: "No end",
+    aDay: "A day",
+    lastDay: "Last day",
+    /** A rule as text, after a value's name; `untilDay` and `ended` take a date written out. */
+    ruleKeep: "does not get worse",
+    ruleExact: (value: number) => `stays ${value}`,
+    ruleLeast: (value: number) => `at least ${value}`,
+    ruleMost: (value: number) => `at most ${value}`,
+    ruleBoth: (least: number, most: number) => `${least} to ${most}`,
+    untilDay: (day: string) => `until ${day}`,
+    ended: (day: string) => `ended ${day}`,
+    /** The table of one person's rules, its value column, a row's × and what it says when there are none. */
+    table: "His rules",
+    value: "Value",
+    removeRule: (name: string) => `Remove the rule for ${name}`,
+    none: "Nothing is held by itself yet.",
+    /** Under the form, and the buttons. Take off removes the rules of the chosen values from a team. */
+    hint: "Held while the app is open and connected.",
+    freeze: "Freeze",
+    takeOff: "Take off",
+    all: "All freezes…",
+    close: "Close",
+    /** What was done: `count` values of one person, or `count` people of a team; `removed` names one value. */
+    frozenValues: (count: number) => (count === 1 ? "1 value frozen" : `${format(count)} values frozen`),
+    frozenFor: (count: number) => `Frozen for ${playerCount(count)}`,
+    takenOff: (count: number) => `Taken off for ${playerCount(count)}`,
+    removed: (name: string) => `Removed the rule for ${name}`,
+    /** The list of all freezes (FreezesDialog): its title, the line under it and the filters. */
+    listTitle: "Freezes",
+    listNote: "What FMLibreEditor holds in this save while it is open.",
+    filter: "Filter by name or club",
+    kindLabel: "Kind",
+    allKinds: "All",
+    byAttributeKind: "By attribute",
+    /** What is frozen as a whole, in the Held column and the select of kinds; `byAttributeKind` is the rules'. */
+    kinds: {
+      attributes: "Attributes",
+      fitness: "Energy and sharpness",
+      positions: "Positions",
+      money: "Money",
+      development: "Development speed",
+    },
+    /** The columns; a line of rules (`names` joined by commas), a club's money and a development speed. */
+    name: "Name",
+    held: "Held",
+    heldValues: (names: string, rule: string) => `${names}: ${rule}`,
+    balance: (amount: string) => `Balance: at least ${amount}`,
+    paced: (pace: string) => `Development: ${pace}`,
+    /** A row's buttons. */
+    unfreezeColumn: "Unfreeze",
+    unfreeze: (name: string) => `Unfreeze ${name}`,
+    edit: "Edit",
+    editName: (name: string) => `Edit the rules of ${name}`,
+    /** In place of the table. */
+    empty: "Nothing is frozen in this save.",
+    noMatch: "No freeze matches.",
+    /** At the foot: how many rows, how many of them are shown, and the button with the question it asks first. */
+    count: (count: number) => (count === 1 ? "1 freeze" : `${format(count)} freezes`),
+    shownOf: (shown: number, total: number) => `${format(shown)} of ${format(total)}`,
+    unfreezeAll: "Unfreeze all",
+    unfreezeShown: (count: number) => `Unfreeze the ${format(count)} shown`,
+    confirm: (count: number) => (count === 1 ? "Unfreeze this one?" : `Unfreeze these ${format(count)}?`),
+    /** The result line. */
+    unfroze: (count: number) => `Unfroze ${format(count)}`,
   },
 
   /**

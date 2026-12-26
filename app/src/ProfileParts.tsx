@@ -17,6 +17,7 @@ import { EditableValue, EditBar, EditButton, EditInput, LOWER_IS_BETTER, useShow
 
 export { LOWER_IS_BETTER };
 import { converts } from "./currency";
+import { HeldRulesContext, ruleNote } from "./freezeRules";
 import { extendContract, numberFromDate, plusYears } from "./editing";
 import { InfoTip } from "./InfoTip";
 import { scalesWages } from "./wagePeriod";
@@ -639,10 +640,15 @@ export function RatingList({ rows }: { rows: RatingRow[] }) {
 function RatingItem({ row }: { row: RatingRow }) {
   const editing = useEditableField(row.field);
   const shown = useShownValue(row.field);
+  // A lock after the name of a value a rule holds.
+  const rule = useContext(HeldRulesContext)?.get(row.field ?? "");
   const band = row.value === undefined ? "value" : `value ${tierClass(row.value, row.lowerIsBetter)}`;
   return (
     <div className="stat" title={row.title}>
-      <dt>{row.label}</dt>
+      <dt>
+        {row.label}
+        {rule && !editing && <RuleLock note={ruleNote(rule)} />}
+      </dt>
       {editing && row.field ? (
         <dd className="edit-cell">
           <EditInput field={row.field} />
@@ -658,6 +664,17 @@ function RatingItem({ row }: { row: RatingRow }) {
         </dd>
       )}
     </div>
+  );
+}
+
+function RuleLock({ note }: { note: string }) {
+  return (
+    // The empty title keeps the row's own hover text from showing over the note.
+    <span className="rule-lock" role="img" aria-label={note} data-tip={note} title="">
+      <svg viewBox="0 0 12 12" aria-hidden="true">
+        <path d="M3.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5M2.5 5.5h7v5h-7z" />
+      </svg>
+    </span>
   );
 }
 

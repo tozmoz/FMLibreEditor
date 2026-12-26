@@ -147,6 +147,9 @@ const errors: ErrorTexts = {
   "template.empty": () => "Seçtiğin değişikliklerin hiçbiri şablona girebilecek bir değer değil.",
   "template.mixed": () => "Bir şablon tek türden değerler tutar. Yalnızca oyuncu, yalnızca personel ya da yalnızca kulüp değişiklikleri seç.",
   "template.full": () => "Yeni bir şablona yer yok. Önce birini sil.",
+  "freezer.limits": (p) =>
+    `Sınırlar sıralı ve ${p.min} ile ${p.max} arasında olmalı.`,
+  "freezer.until": () => `O gün çoktan geçti.`,
   "team.noTactics": () =>
     "Editör bu takımın taktiğini ne kadar bildiğini okuyamıyor: oyunun bu sürümü bunun için kontrol edilmedi ya da " +
     "takım senin seçtiğin bir taktiği oynamıyor.",
@@ -2973,7 +2976,10 @@ export const tr: Strings = {
     boostedTag: "Güçlendirildi",
     boostedTagTitle: "Özellikleri oyunun günü değişene kadar en iyi değerinde",
     frozen: "Donduruldu",
-    frozenTitle: (attributes, fitness, positions) => {
+    frozenTitle: (attributes, fitness, positions, rules) => {
+      if (rules && !attributes && !fitness && !positions) {
+        return "Bazı değerleri tek tek donduruldu";
+      }
       const frozen = [
         ...(attributes ? ["özellikleri"] : []),
         ...(fitness ? ["enerjisi", "maç kondisyonu"] : []),
@@ -2981,7 +2987,7 @@ export const tr: Strings = {
       ];
       const last = frozen.pop() ?? "";
       const listed = frozen.length > 0 ? `${frozen.join(", ")} ve ${last}` : last;
-      return `${listed.charAt(0).toLocaleUpperCase("tr")}${listed.slice(1)} donduruldu`;
+      return `${listed.charAt(0).toLocaleUpperCase("tr")}${listed.slice(1)} donduruldu${rules ? "; bazı değerleri de tek tek" : ""}`;
     },
   },
 
@@ -4343,6 +4349,86 @@ export const tr: Strings = {
         },
       ],
     },
+  },
+
+  freezer: {
+    menu: "Dondurulanlar…",
+    byAttribute: "Özellik bazında…",
+    title: "Özellik bazında dondur",
+    values: "Değerler",
+    add: "Ekle…",
+    wholeGroups: "Tüm gruplar",
+    abilities: "Yetenek",
+    remove: (name: string) => `Kaldır: ${name}`,
+    rule: "Kural",
+    rules: {
+      keep: "Kötüleşmesin",
+      exact: "Aynı kalsın",
+      least: "En az",
+      most: "En çok",
+      between: "Arasında",
+    },
+    notes: {
+      keep: "Kazandığı gelişme bundan sonra korunur.",
+      exact: "İyi ya da kötü her değişiklik geri alınır.",
+      limits: "Sınır dışındaki değer en yakın sınıra çekilir.",
+    },
+    leastInput: "En az",
+    mostInput: "En çok",
+    until: "Bitiş",
+    noEnd: "Süresiz",
+    aDay: "Bir güne kadar",
+    lastDay: "Son gün",
+    ruleKeep: "kötüleşmez",
+    ruleExact: (value: number) => `${value} kalır`,
+    ruleLeast: (value: number) => `en az ${value}`,
+    ruleMost: (value: number) => `en çok ${value}`,
+    ruleBoth: (least: number, most: number) => `${least} – ${most} arası`,
+    untilDay: (day: string) => `bitiş: ${day}`,
+    ended: (day: string) => `sona erdi: ${day}`,
+    table: "Kuralları",
+    value: "Değer",
+    removeRule: (name: string) => `Kuralı kaldır: ${name}`,
+    none: "Henüz tek başına tutulan bir değer yok.",
+    hint: "Uygulama açık ve oyuna bağlıyken tutulur.",
+    freeze: "Dondur",
+    takeOff: "Kuralı kaldır",
+    all: "Tüm dondurulanlar…",
+    close: "Kapat",
+    frozenValues: (count: number) => `${format(count)} değer donduruldu`,
+    frozenFor: (count: number) => `${format(count)} oyuncu için donduruldu`,
+    takenOff: (count: number) => `${format(count)} oyuncudan kaldırıldı`,
+    removed: (name: string) => `Kural kaldırıldı: ${name}`,
+    listTitle: "Dondurulanlar",
+    listNote: "FMLibreEditor açıkken bu kayıtta tuttukları.",
+    filter: "Ada ya da kulübe göre süz",
+    kindLabel: "Tür",
+    allKinds: "Hepsi",
+    byAttributeKind: "Özellik bazında",
+    kinds: {
+      attributes: "Özellikler",
+      fitness: "Enerji ve maç kondisyonu",
+      positions: "Pozisyonlar",
+      money: "Para",
+      development: "Gelişim hızı",
+    },
+    name: "Ad",
+    held: "Tutulan",
+    heldValues: (names: string, rule: string) => `${names}: ${rule}`,
+    balance: (amount: string) => `Bakiye: en az ${amount}`,
+    paced: (pace: string) => `Gelişim: ${pace}`,
+    unfreezeColumn: "Çöz",
+    unfreeze: (name: string) => `Çöz: ${name}`,
+    edit: "Düzenle",
+    editName: (name: string) => `Kurallarını düzenle: ${name}`,
+    empty: "Bu kayıtta dondurulmuş bir şey yok.",
+    noMatch: "Eşleşen yok.",
+    count: (count: number) => `${format(count)} dondurma`,
+    shownOf: (shown: number, total: number) => `${format(shown)} / ${format(total)}`,
+    unfreezeAll: "Hepsini çöz",
+    unfreezeShown: (count: number) => `Gösterilen ${format(count)} tanesini çöz`,
+    confirm: (count: number) => `${format(count)} dondurma çözülsün mü?`,
+    unfroze: (count: number) => `${format(count)} dondurma çözüldü`,
   },
 
   career: {

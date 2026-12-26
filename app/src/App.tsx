@@ -11,9 +11,11 @@ import { CommandPalette, Keys, SearchIcon, type Command, type Found, type FoundK
 import { CompatibilityNotice } from "./CompatibilityNotice";
 import { recipeCommand, recipesOnShow } from "./RecipeMenu";
 import { CopyDiagnostics } from "./CopyDiagnostics";
-import { clubsByUid, redoChange, undoChange, undoChanges } from "./editing";
+import { clubsByUid, playersByUid, staffByUid, redoChange, undoChange, undoChanges } from "./editing";
 import { forgetFieldTables } from "./fieldTables";
 import { describeError, describeGame, formatDate } from "./format";
+import { FreezeRulesDialog } from "./FreezeRulesDialog";
+import { FreezesDialog } from "./FreezesDialog";
 import { FrozenNotice, NOTHING_REFROZEN, useBoostsOver } from "./FrozenNotice";
 import { useGraphicsNotes } from "./GraphicsStatus";
 import { loadKept } from "./kept";
@@ -25,6 +27,7 @@ import {
   clubListText,
   editText,
   competitionsText,
+  freezerText,
   nationalText,
   homeText,
   openProfilesText,
@@ -62,6 +65,7 @@ import type {
   ClubSummary,
   ConnectionInfo,
   Detection,
+  FreezeRow,
   LoggedChange,
   PlayerSummary,
   Refrozen,
@@ -283,6 +287,9 @@ function App() {
   }, [connected, readings]);
   // The command palette: whether it is up, what had focus before it, and what it last asked of a list.
   const [paletteOpen, setPaletteOpen] = useState(false);
+  // The list of all freezes, or Freeze by attribute for one of its rows: one dialog at a time.
+  const [freezeDialog, setFreezeDialog] = useState<{ edit: FreezeRow | null } | null>(null);
+  const openFreezes = useCallback(() => setFreezeDialog({ edit: null }), []);
   const focusBefore = useRef<Element | null>(null);
   const [request, setRequest] = useState<Request | null>(null);
   // The keys the user gave the shortcuts: the hover texts and the palette are drawn again when they change.
@@ -550,8 +557,19 @@ function App() {
       arrangesProfitShare,
       gameDate,
       onEdited: edited,
+      openFreezes,
     }),
-    [editable, note, arrangesTransfers, arrangesLoans, arrangesSellOn, arrangesProfitShare, gameDate, edited],
+    [
+      editable,
+      note,
+      arrangesTransfers,
+      arrangesLoans,
+      arrangesSellOn,
+      arrangesProfitShare,
+      gameDate,
+      edited,
+      openFreezes,
+    ],
   );
 
   // With edits pending in the open profile, leaving for another view asks first.
@@ -623,6 +641,29 @@ function App() {
       }),
     [],
   );
+
+  // A name in the list of all freezes: the list closes, and his or the club's profile is shown. Edits pending in the
+  // open profile ask first.
+  const openFrozen = ({ entity, uid }: FreezeRow) => {
+    flushSync(() => setFreezeDialog(null));
+    if (entity === "club") {
+      clubOpener(uid);
+      return;
+    }
+    const show = (found: Found) => {
+      viewChosen.current = true;
+      setView(VIEW_OF[found.kind]);
+      setRequest(profileRequest(found));
+    };
+    const failed = (e: unknown) => setError(describeError(e));
+    askToLeave(() => {
+      if (entity === "player") {
+        playersByUid([uid]).then(([row]) => row && show({ kind: "player", row }), failed);
+      } else {
+        staffByUid([uid]).then(([row]) => row && show({ kind: "staff", row }), failed);
+      }
+    });
+  };
 
   // Under a dialog the palette stays shut: the dialog has the keys.
   const openPalette = () => {
@@ -714,6 +755,9 @@ function App() {
         run: () => show(id),
       }),
     );
+    if (connection) {
+      commands.push({ id: "freezes", label: freezerText.menu, run: openFreezes });
+    }
     // The national teams have no tab of their own: the Clubs tab lists them behind its switch.
     commands.push({
       id: "view-nationals",
@@ -908,6 +952,7 @@ function App() {
             career={connection ? career : null}
             onCareer={setCareer}
             onCareerChanged={edited}
+            onFreezes={openFreezes}
             views={VIEW_LABELS}
           />
         </div>
@@ -1094,6 +1139,26 @@ function App() {
       </footer>
 
       <Tips />
+      {connection && freezeDialog && (
+        <EditorContext.Provider value={editor}>
+          {freezeDialog.edit === null ? (
+            <FreezesDialog
+              onOpen={openFrozen}
+              onEdit={(row) => setFreezeDialog({ edit: row })}
+              onChanged={careerCleared}
+              onClose={() => setFreezeDialog(null)}
+            />
+          ) : (
+            <FreezeRulesDialog
+              entity={freezeDialog.edit.entity === "staff" ? "staff" : "player"}
+              people={[freezeDialog.edit]}
+              subject={freezeDialog.edit.name}
+              onClose={() => setFreezeDialog(null)}
+              onAll={openFreezes}
+            />
+          )}
+        </EditorContext.Provider>
+      )}
       {connection && <MiniProfiles version={dataVersion} />}
 
       {whatsNew.shown && (

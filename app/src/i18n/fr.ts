@@ -308,6 +308,9 @@ const errors: ErrorTexts = {
   "template.empty": () => "Aucune des modifications choisies n'est une valeur qu'un modèle peut garder.",
   "template.mixed": () => "Un modèle garde des valeurs d'un seul type. Choisissez seulement des modifications de joueurs, de staff ou de clubs.",
   "template.full": () => "Il n'y a plus de place pour un modèle. Supprimez-en un d'abord.",
+  "freezer.limits": (p) =>
+    `Les limites doivent être dans l'ordre et entre ${p.min} et ${p.max}.`,
+  "freezer.until": () => `Ce jour est déjà passé.`,
   "team.noTactics": () =>
     "L'éditeur ne peut pas lire à quel point cette équipe connaît sa tactique\u00a0: cette version du jeu n'a pas " +
     "été vérifiée pour cela, ou l'équipe ne joue pas une tactique que vous choisissez.",
@@ -3127,7 +3130,10 @@ export const fr: Strings = {
     boostedTag: "Boosté",
     boostedTagTitle: "Ses attributs sont au maximum jusqu'au changement de jour dans le jeu",
     frozen: "Bloqué",
-    frozenTitle: (attributes, fitness, positions) => {
+    frozenTitle: (attributes, fitness, positions, rules) => {
+      if (rules && !attributes && !fitness && !positions) {
+        return "Certaines de ses valeurs sont bloquées à part";
+      }
       const frozen = [
         ...(attributes ? ["attributs"] : []),
         ...(fitness ? ["énergie", "forme physique"] : []),
@@ -3135,7 +3141,7 @@ export const fr: Strings = {
       ];
       const last = frozen.pop() ?? "";
       const listed = frozen.length > 0 ? `${frozen.join(", ")} et ${last}` : last;
-      return `${attributes || positions ? "Bloqués" : "Bloquées"}\u00a0: ${listed}`;
+      return `${attributes || positions ? "Bloqués" : "Bloquées"}\u00a0: ${listed}${rules ? ", ainsi que certaines valeurs à part" : ""}`;
     },
   },
 
@@ -4533,6 +4539,86 @@ export const fr: Strings = {
         },
       ],
     } as Record<string, { title: string; text: string }[]>,
+  },
+
+  freezer: {
+    menu: "Blocages…",
+    byAttribute: "Par attribut…",
+    title: "Bloquer par attribut",
+    values: "Valeurs",
+    add: "Ajouter…",
+    wholeGroups: "Groupes entiers",
+    abilities: "Niveau",
+    remove: (name: string) => `Retirer ${name}`,
+    rule: "Règle",
+    rules: {
+      keep: "Ne baisse pas",
+      exact: "Reste identique",
+      least: "Au moins",
+      most: "Au plus",
+      between: "Entre",
+    },
+    notes: {
+      keep: "Ce qu'il gagne est conservé dès lors.",
+      exact: "Tout changement est annulé, en mieux comme en pire.",
+      limits: "Une valeur hors limites revient à la plus proche.",
+    },
+    leastInput: "Minimum",
+    mostInput: "Maximum",
+    until: "Jusqu'au",
+    noEnd: "Sans fin",
+    aDay: "Un jour donné",
+    lastDay: "Dernier jour",
+    ruleKeep: "ne baisse pas",
+    ruleExact: (value: number) => `reste à ${value}`,
+    ruleLeast: (value: number) => `au moins ${value}`,
+    ruleMost: (value: number) => `au plus ${value}`,
+    ruleBoth: (least: number, most: number) => `de ${least} à ${most}`,
+    untilDay: (day: string) => `jusqu'au ${day}`,
+    ended: (day: string) => `terminé le ${day}`,
+    table: "Ses règles",
+    value: "Valeur",
+    removeRule: (name: string) => `Retirer la règle de ${name}`,
+    none: "Aucune valeur n'est encore bloquée à part.",
+    hint: "Actif tant que l'application est ouverte et connectée.",
+    freeze: "Bloquer",
+    takeOff: "Retirer la règle",
+    all: "Tous les blocages…",
+    close: "Fermer",
+    frozenValues: (count: number) => (count === 1 ? "1 valeur bloquée" : `${format(count)} valeurs bloquées`),
+    frozenFor: (count: number) => `Bloqué pour ${playerCount(count)}`,
+    takenOff: (count: number) => `Règle retirée pour ${playerCount(count)}`,
+    removed: (name: string) => `Règle de ${name} retirée`,
+    listTitle: "Blocages",
+    listNote: "Ce que FMLibreEditor retient dans cette sauvegarde tant qu'il est ouvert.",
+    filter: "Filtrer par nom ou club",
+    kindLabel: "Type",
+    allKinds: "Tous",
+    byAttributeKind: "Par attribut",
+    kinds: {
+      attributes: "Attributs",
+      fitness: "Énergie et forme physique",
+      positions: "Postes",
+      money: "Argent",
+      development: "Vitesse de progression",
+    },
+    name: "Nom",
+    held: "Bloqué",
+    heldValues: (names: string, rule: string) => `${names}\u00a0: ${rule}`,
+    balance: (amount: string) => `Solde\u00a0: au moins ${amount}`,
+    paced: (pace: string) => `Progression\u00a0: ${pace}`,
+    unfreezeColumn: "Débloquer",
+    unfreeze: (name: string) => `Débloquer ${name}`,
+    edit: "Modifier",
+    editName: (name: string) => `Modifier les règles de ${name}`,
+    empty: "Rien n'est bloqué dans cette sauvegarde.",
+    noMatch: "Aucun blocage ne correspond.",
+    count: (count: number) => (count < 2 ? `${format(count)} blocage` : `${format(count)} blocages`),
+    shownOf: (shown: number, total: number) => `${format(shown)} sur ${format(total)}`,
+    unfreezeAll: "Tout débloquer",
+    unfreezeShown: (count: number) => `Débloquer les ${format(count)} affichés`,
+    confirm: (count: number) => (count === 1 ? "Débloquer celui-ci\u00a0?" : `Débloquer ces ${format(count)}\u00a0?`),
+    unfroze: (count: number) => `Débloqués\u00a0: ${format(count)}`,
   },
 
   career: {
