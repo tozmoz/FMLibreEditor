@@ -363,6 +363,9 @@ export const homeText = strings.home;
 /** Recipes: ready-made sets of changes to one player or one club (see `RecipeMenu`). */
 export const recipeText = strings.recipes;
 
+/** Copy from players and Build a player, the last two of a player's Recipes menu (see `CloneDialog`). */
+export const shapingText = strings.shaping;
+
 /** A player's development: the Development tab of his profile, the note under his abilities, a squad's changes. */
 export const progressText = strings.progress;
 

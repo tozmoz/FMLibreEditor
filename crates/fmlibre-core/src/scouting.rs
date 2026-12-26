@@ -1446,6 +1446,14 @@ pub(crate) fn one_decimal(value: f32) -> f32 {
     (value * 10.0).round() / 10.0
 }
 
+/// The roles of the lines played at `position` (a key of [`crate::POSITIONS`]), in the order of [`ROLES`].
+pub fn roles_at(position: &str) -> Vec<&'static Role> {
+    let Some(place) = crate::details::POSITIONS.iter().position(|&key| key == position) else {
+        return Vec::new();
+    };
+    ROLES.iter().filter(|role| role.line.positions(None).contains(&place)).collect()
+}
+
 /// How well `player` fits every role of a line he can play, in the order of [`ROLES`]: a line he rates 10 or more at
 /// one of its positions, on either side. A goalkeeper (his best rating is the goalkeeper's, 10 or more) gets only the
 /// goalkeeper's roles, anyone else none of them. Empty where his attributes are not known.

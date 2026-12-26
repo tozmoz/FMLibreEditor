@@ -1,5 +1,7 @@
 // Shapes returned by the Rust commands in src-tauri/src/lib.rs.
 
+import type { TypicalPlayer } from "./builder";
+
 export type Storefront = "gamePass" | "steam" | "epic" | "unknown";
 
 export interface GameInfo {
@@ -1936,6 +1938,21 @@ export interface MassReport {
   applied: number;
   /** Changes not written, e.g. because the game changed the value after the preview. */
   failed: { uid: number; name: string; field: string; error: Failure }[];
+}
+
+/** A role a player can be built for, from `typical_attributes`. */
+export interface RoleShape {
+  key: string;
+  phase: Phase;
+  line: Line;
+  keyAttributes: string[];
+  otherAttributes: string[];
+}
+
+/** What `typical_attributes` gives: the typical player of a position, and the roles played there. */
+export interface TypicalShape extends TypicalPlayer {
+  heightCm: number;
+  roles: RoleShape[];
 }
 
 /** A recipe there is, from `recipes`: a named set of edits to one player or one club (see `RecipeMenu`). */

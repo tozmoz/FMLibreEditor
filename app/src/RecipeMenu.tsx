@@ -4,7 +4,8 @@
 // palette lists the recipes of the profile on show too. Picking one opens a dialog that says exactly what it would
 // write, like the preview of a mass edit, applies it as one batch, and can undo it. The user's templates for this kind
 // of thing (made in the Changes view) are the menu's last section, each with a dialog of its own: what each value is now
-// and would be after, Apply, and Delete template.
+// and would be after, Apply, and Delete template. A player's menu also has Copy from players and Build a player, after
+// the recipes (see `CloneDialog` and `BuildDialog`).
 
 import {
   useCallback,
@@ -18,6 +19,8 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
+import { BuildDialog } from "./BuildDialog";
+import { CloneDialog } from "./CloneDialog";
 import { valueText } from "./editDraft";
 import {
   applyRecipe,
@@ -34,7 +37,15 @@ import {
 } from "./editing";
 import { fieldTable } from "./fieldTables";
 import { describeError, formatDate, formatNumber } from "./format";
-import { changesText, fieldLabel, massEditText, profileText, recipeText as text, valueChange } from "./labels";
+import {
+  changesText,
+  fieldLabel,
+  massEditText,
+  profileText,
+  recipeText as text,
+  shapingText,
+  valueChange,
+} from "./labels";
 import { undoFailureLines } from "./massDraft";
 import { TeamActionMenu, type MenuAction } from "./TeamActionMenu";
 import type {
@@ -42,6 +53,7 @@ import type {
   EditField,
   LoggedChange,
   MassReport,
+  PlayerDetails,
   RecipeInfo,
   RecipePreview,
   Template,
@@ -89,8 +101,17 @@ export function recipesOnShow(): RecipeHost | null {
   return null;
 }
 
-/** The palette's name for a recipe: "Recipe: Make a wonderkid". */
-export const recipeCommand = (key: string) => text.command(recipeName(key));
+/** The actions of a player's menu that are not recipes, by their keys, which no recipe has. */
+const COPY_KEY = "copyPlayers";
+const BUILD_KEY = "buildPlayer";
+
+/** The palette's name for a recipe: "Recipe: Make a wonderkid"; the two other dialogs go by their own names. */
+export const recipeCommand = (key: string) =>
+  key === COPY_KEY
+    ? shapingText.copyTitle
+    : key === BUILD_KEY
+      ? shapingText.buildTitle
+      : text.command(recipeName(key));
 
 interface RecipeMenuProps {
   /** A member of staff has no recipes: his button is there once there is a template for staff. */
@@ -99,6 +120,8 @@ interface RecipeMenuProps {
   name: string;
   /** A player's age, which some recipes go by; null when it is not known, and for a club. */
   age?: number | null;
+  /** A player's profile, which Copy from players and Build a player start from. */
+  player?: PlayerDetails;
 }
 
 /**
@@ -106,7 +129,7 @@ interface RecipeMenuProps {
  * recipes there are for this kind of thing. A recipe that is not for this player (a wonderkid older than 21) is
  * dimmed, and its hover text says whom it is for.
  */
-export function RecipeMenu({ entity, uid, name, age = null }: RecipeMenuProps) {
+export function RecipeMenu({ entity, uid, name, age = null, player }: RecipeMenuProps) {
   const { editable } = useContext(EditorContext);
   const [offered, setOffered] = useState<RecipeInfo[]>([]);
   const [open, setOpen] = useState<RecipeInfo | null>(null);
@@ -114,6 +137,10 @@ export function RecipeMenu({ entity, uid, name, age = null }: RecipeMenuProps) {
   // whose dialog is open.
   const [saved, setSaved] = useState<Template[]>([]);
   const [openTemplate, setOpenTemplate] = useState<Template | null>(null);
+  // Copy from players or Build a player, while its dialog is open.
+  const [shaping, setShaping] = useState<typeof COPY_KEY | typeof BUILD_KEY | null>(null);
+  // Neither stays open over another player.
+  useEffect(() => setShaping(null), [uid]);
   const button = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
   const mounted = useRef(true);
@@ -144,12 +171,12 @@ export function RecipeMenu({ entity, uid, name, age = null }: RecipeMenuProps) {
 
   // Once the dialog is gone, focus goes back to the button that opened it.
   useEffect(() => {
-    const isOpen = open !== null || openTemplate !== null;
+    const isOpen = open !== null || openTemplate !== null || shaping !== null;
     if (wasOpen.current && !isOpen) {
       button.current?.focus();
     }
     wasOpen.current = isOpen;
-  }, [open, openTemplate]);
+  }, [open, openTemplate, shaping]);
 
   const tooOld = (recipe: RecipeInfo) => recipe.oldest !== null && (age === null || age > recipe.oldest);
   const actions: MenuAction<string>[] = [
@@ -160,6 +187,12 @@ export function RecipeMenu({ entity, uid, name, age = null }: RecipeMenuProps) {
       waiting: tooOld(recipe),
       dialog: true,
     })),
+    ...(player && offered.length > 0
+      ? [
+          { action: COPY_KEY, label: shapingText.copyMenu, title: shapingText.copyNote, waiting: false, dialog: true },
+          { action: BUILD_KEY, label: shapingText.buildMenu, title: shapingText.buildNote, waiting: false, dialog: true },
+        ]
+      : []),
     // The user's templates last, under their own heading; their keys cannot be a recipe's.
     ...saved.map((template) => ({
       action: TEMPLATE_KEY + template.name,
@@ -171,7 +204,9 @@ export function RecipeMenu({ entity, uid, name, age = null }: RecipeMenuProps) {
     })),
   ];
   const pick = (key: string) => {
-    if (key.startsWith(TEMPLATE_KEY)) {
+    if (key === COPY_KEY || key === BUILD_KEY) {
+      setShaping(key);
+    } else if (key.startsWith(TEMPLATE_KEY)) {
       const wanted = key.slice(TEMPLATE_KEY.length);
       setOpenTemplate(saved.find((template) => template.name === wanted) ?? null);
     } else {
@@ -185,8 +220,11 @@ export function RecipeMenu({ entity, uid, name, age = null }: RecipeMenuProps) {
     host.current = {
       button: () => button.current,
       keys:
-        open === null && openTemplate === null
-          ? offered.filter((recipe) => !tooOld(recipe)).map((recipe) => recipe.key)
+        open === null && openTemplate === null && shaping === null
+          ? [
+              ...offered.filter((recipe) => !tooOld(recipe)).map((recipe) => recipe.key),
+              ...(player && offered.length > 0 ? [COPY_KEY, BUILD_KEY] : []),
+            ]
           : [],
       open: pick,
     };
@@ -215,6 +253,8 @@ export function RecipeMenu({ entity, uid, name, age = null }: RecipeMenuProps) {
         className="max-toggle squad-more recipe-toggle"
       />
       {open && <RecipeDialog recipe={open} uid={uid} name={name} onClose={() => setOpen(null)} />}
+      {player && shaping === COPY_KEY && <CloneDialog key={uid} player={player} onClose={() => setShaping(null)} />}
+      {player && shaping === BUILD_KEY && <BuildDialog key={uid} player={player} onClose={() => setShaping(null)} />}
       {openTemplate && (
         <TemplateDialog
           template={openTemplate}

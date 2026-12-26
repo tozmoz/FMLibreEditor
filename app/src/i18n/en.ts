@@ -4601,6 +4601,71 @@ export const en = {
   },
 
   /**
+   * Copy from players and Build a player, the last two of a player's Recipes menu (`CloneDialog`, `BuildDialog`). The
+   * labels the app has already (groups of attributes, fields, Cancel, Apply, Undo) are not repeated here.
+   */
+  shaping: {
+    /** The two menu items, each with its dialog's title (the command palette's name for it) and its one-line note. */
+    copyMenu: "Copy from players…",
+    copyTitle: "Copy from players",
+    copyNote: "Take attributes, personality, positions and more from other players",
+    buildMenu: "Build a player…",
+    buildTitle: "Build a player",
+    buildNote: "New attributes for a position, role, ability and kind of player",
+    /** Under the title of Build a player. */
+    buildIntro: "Spreads new attributes as the game's own players of that place have them.",
+    /** The result line of both: how many values were written. */
+    written: (count: number) => (count === 1 ? "1 value written" : `${format(count)} values written`),
+    /** The search for a player to copy from, and the list of the ones picked. */
+    search: "Player to copy from",
+    sources: "Players to copy from",
+    /** The × of a chip: a player copied from, a strength or a weakness. */
+    remove: (name: string) => `Remove ${name}`,
+    /** The columns of the table of groups. */
+    group: "Group",
+    from: "From",
+    share: "Share",
+    changes: "Changes",
+    /** The names of a group's select of players and of its slider, for assistive technology. */
+    sourceFor: (group: string) => `Player for ${group}`,
+    shareOf: (group: string) => `Share of ${group}`,
+    shareNote: "100% takes his value; 40% keeps 60% of the player's own.",
+    /** The checkbox that also sets the ability, its note, and what shows when no ability is high enough. */
+    fit: (ability: number) => `Set the current ability these attributes fit: ${ability}`,
+    fitNote: "Otherwise the game takes raised attributes back down.",
+    over: "These attributes are worth more than 200.",
+    /** The list of what would be written, and what it says when that is nothing. */
+    preview: "Values the copy would write",
+    nothing: "Nothing would change.",
+    copy: "Copy",
+    copying: "Copying…",
+    /** The form of Build a player. */
+    anyRole: "Any role",
+    kind: "Kind of player",
+    types: {
+      balanced: "Balanced",
+      technical: "Technical",
+      physical: "Physical",
+      intelligent: "Intelligent",
+      quick: "Quick",
+      tireless: "Tireless",
+    },
+    weakFoot: "Weaker foot",
+    both: "Both",
+    /** The entry of the personality select that writes no personality. */
+    keep: "Leave as it is",
+    strengths: "Strengths",
+    weaknesses: "Weaknesses",
+    add: "Add…",
+    /** Above the result: what its attributes are worth (`short` is the CA of the header), and the button for another. */
+    fits: (ability: number, short: string, players: string) => `Fits ${ability} ${short} · from ${players} players like him`,
+    another: "Another spread",
+    none: "The save has no players to go by for this.",
+    /** Hover text of the arrow of an attribute that would change. */
+    was: (value: number) => `was ${value}`,
+  },
+
+  /**
    * A player's development, from the records the app keeps of a career (`PlayerProgress`): the Development tab of his
    * profile, the note under his abilities in its header, and the change beside an ability in a squad's table.
    */

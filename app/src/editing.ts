@@ -58,6 +58,7 @@ import type {
   Template,
   TemplatePlan,
   TieKind,
+  TypicalShape,
 } from "./types";
 
 /** The career's favourites and the profiles it opened last; empty lists for a save with no human manager. */
@@ -385,6 +386,14 @@ export const planRecipe = (recipe: string, uid: number) => call<RecipePreview>("
 
 /** Writes the recipe previewed as `id`, exactly as shown, as one batch that `undoBatch` takes back. */
 export const applyRecipe = (id: number) => call<MassReport>("apply_recipe", { id });
+
+/** What players of `position` close to the ability and the age look like, as the player `uid` is; null with none. */
+export const typicalAttributes = (uid: number, position: string, ability: number, age: number | null) =>
+  call<TypicalShape | null>("typical_attributes", { uid, position, ability, age });
+
+/** Writes `edits` to one person or club as one batch that `undoBatch` takes back. */
+export const applyValues = (entity: EditEntity, uid: number, edits: FieldEdit[]) =>
+  call<MassReport>("apply_values", { entity, uid, edits });
 
 /** Undoes every change of a mass edit that is not undone yet. */
 export const undoBatch = (batch: number) => call<BatchUndo>("undo_batch", { batch });

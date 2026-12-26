@@ -124,6 +124,7 @@ import type {
   MassReport,
   RecipeInfo,
   RecipePreview,
+  TypicalShape,
   ArrangedPreview,
   LoanPreview,
   LoanRequest,
@@ -4271,6 +4272,49 @@ function undoMassBatch(batch: number): BatchUndo {
   return report;
 }
 
+// Copy from players and Build a player ---------------------------------------------------------------------------------
+
+/**
+ * `typical_attributes`: the attributes of the fixture player closest to the ability asked for, among those at home in
+ * the position, each with a spread of 2; null where no fixture player is.
+ */
+function typicalAttributes(uid: number, position: string, ability: number): TypicalShape | null {
+  const near = players
+    .filter((p) => p.uid !== uid && (ratings[p.uid]?.[position] ?? 0) >= 18)
+    .sort((a, b) => Math.abs(a.currentAbility - ability) - Math.abs(b.currentAbility - ability));
+  if (near.length === 0) {
+    return null;
+  }
+  const like = details(near[0]);
+  return {
+    players: near.length,
+    attributes: Object.fromEntries(
+      Object.entries(like.attributes).map(([key, { value }]) => [key, { mean: value, spread: 2 }]),
+    ),
+    positions: like.positionRatings,
+    heightCm: like.heightCm,
+    roles: FIT_ROLES.filter(([, , line]) => FIT_POSITIONS[line].includes(position)).map(
+      ([key, phase, line, keyAttributes, otherAttributes]) => ({ key, phase, line, keyAttributes, otherAttributes }),
+    ),
+  };
+}
+
+/** `apply_values`: written as `apply_edits` writes, the changes logged as one batch. */
+function applyValues(entity: EditEntity, uid: number, edits: FieldEdit[]): MassReport {
+  const before = changes.length;
+  const done = applyEdits(entity, uid, edits);
+  const batch = nextMassId++;
+  for (const change of changes.slice(before)) {
+    change.batch = batch;
+  }
+  const { name } = profileOf(entity as Entity, uid);
+  return {
+    batch,
+    applied: done.applied.length,
+    failed: done.failed.map(({ field, error }) => ({ uid, name, field, error })),
+  };
+}
+
 // Recipes ------------------------------------------------------------------------------------------------------------
 
 /** One field step of a fixture recipe: the field, a floor or a ceiling or a date that many years ahead, as shown. */
@@ -6520,6 +6564,10 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       return planRecipe(String(args?.recipe ?? ""), Number(args?.uid)) as T;
     case "apply_recipe":
       return applyRecipe(Number(args?.id)) as T;
+    case "typical_attributes":
+      return typicalAttributes(Number(args?.uid), String(args?.position), Number(args?.ability)) as T;
+    case "apply_values":
+      return applyValues(args?.entity as EditEntity, Number(args?.uid), (args?.edits ?? []) as FieldEdit[]) as T;
     case "undo_batch":
       return undoMassBatch(Number(args?.batch)) as T;
     case "plan_club_move": {
