@@ -20,7 +20,6 @@ import type {
   ExportEntity,
   ExportFormat,
   GraphicsCounts,
-  MassOperationKind,
   MassPreview,
   OpportunityKind,
   PlayerSort,
@@ -29,6 +28,7 @@ import type {
   StaffSort,
   Storefront,
 } from "../types";
+import type { OperationKind } from "../massDraft";
 import { fieldName } from "./fieldNames";
 import { reasonText } from "./reasons";
 import { REASONS_EN } from "./reasons/en";
@@ -146,6 +146,14 @@ const errors: ErrorTexts = {
   "template.empty": () => "None of the picked changes is a value a template can hold.",
   "template.mixed": () => "A template holds values of one kind of thing. Pick changes of players, of staff or of clubs only.",
   "template.full": () => "There is no room for another template. Delete one first.",
+  "template.taken": (p) => `There is a template called ${p.name} already.`,
+  "template.notOne": () => "This is not a template of FMLibreEditor.",
+  "template.step": (p) => `Change ${p.number} of the template cannot be read.`,
+  "template.condition": (p) =>
+    `A condition on ${p.field === "age" ? "age" : field(p.field)} needs a least or a most value, the least first.`,
+  "template.tooLong": (p) => `A template holds up to ${p.steps} changes and ${p.conditions} conditions.`,
+  "template.none": (p) => `There is no template called ${p.name}.`,
+  "recipe.outOfDate": () => "This preview is out of date. Open it again.",
   "freezer.limits": (p) =>
     `The limits must be in order and between ${p.min} and ${p.max}.`,
   "freezer.until": () => `That day is over already.`,
@@ -2577,15 +2585,23 @@ export const en = {
     row: (position: number) => `Change ${position}`,
     field: "Field",
     operation: "Operation",
-    operations: { set: "Set to", add: "Add", scale: "Scale to %", addYears: "Add years" } satisfies Record<
-      MassOperationKind["op"],
-      string
-    >,
+    operations: {
+      set: "Set to",
+      add: "Add",
+      percent: "Scale to %",
+      atLeast: "At least",
+      atMost: "At most",
+      addYears: "Add years",
+    } satisfies Record<OperationKind, string>,
     /** The name of the value input, by operation. */
-    values: { set: "Value", add: "Amount", scale: "Percent", addYears: "Years" } satisfies Record<
-      MassOperationKind["op"],
-      string
-    >,
+    values: {
+      set: "Value",
+      add: "Amount",
+      percent: "Percent",
+      atLeast: "Value",
+      atMost: "Value",
+      addYears: "Years",
+    } satisfies Record<OperationKind, string>,
     /** Hover text of the amount of an Add. */
     addTitle: "Added to every value as shown; a negative number takes away",
     /** The same for a percentage: the amount is in percentage points, not a percent of the value (that is Scale). */
@@ -2609,10 +2625,10 @@ export const en = {
     yearsDateOnly: "Only a date can be moved by years",
     addField: "Add a field",
     /** Hover text of Add a field when the rows are full; `max` is how many fields one mass edit changes. */
-    addFieldFull: (max: number) => `A mass edit changes up to ${max} fields`,
+    addFieldFull: (max: number) => `Up to ${max} fields at once`,
     remove: "Remove this field",
     /** Hover text of Remove on the only row. */
-    removeLast: "A mass edit needs at least one field",
+    removeLast: "At least one field is needed",
 
     // The preview
     preview: "Preview",
@@ -4566,8 +4582,6 @@ export const en = {
       richClub: "Balance, transfer budget and wage budget up to the level of the richest clubs.",
       topFacilities: "All five facilities to 20.",
     },
-    /** The note of a recipe that is dimmed: the player is older than `oldest`, or his age is not known. */
-    tooOld: (oldest: number) => `For players of ${oldest} or younger`,
     /** A recipe as the command palette lists it for the profile on show. */
     command: (recipe: string) => `Recipe: ${recipe}`,
     /** In the dialog while the recipe is worked out. */
@@ -4591,19 +4605,113 @@ export const en = {
     leftLabel: "What the recipe leaves alone",
     undo: "Undo this recipe",
     undoTitle: "Write everything this recipe changed back to the game",
-    /** The last section of the menu: the user's templates for this kind of thing, and an item's note. */
+    /** The last section of the menu: the user's templates for this kind of thing. */
     templates: "Templates",
-    template: "Template",
-    templateValues: (count: number) => (count === 1 ? "1 value" : `${format(count)} values`),
-    /** The dialog of a template: its table's columns and name, its buttons, and what Apply did. */
     templateNow: "Now",
     templateAfter: "After",
-    templateTable: "Values the template would write",
-    templateNothing: "Nothing to write: the values are the same already.",
-    deleteTemplate: "Delete template",
     cancel: "Cancel",
-    templateApplied: (written: number, refused: number) =>
-      `${written === 1 ? "1 value" : `${format(written)} values`} written, ${format(refused)} refused`,
+  },
+
+  /**
+   * The user's templates: the dialog that lists, makes and imports them (`TemplatesDialog`), the form of changes it
+   * shares with the mass edit (`ChangesForm`), what a step and a condition say in words (`templateWords`), and what the
+   * dialog of one says when it is applied (`RecipeMenu`).
+   */
+  templates: {
+    /** The dialog of the templates: its title and line, the command palette's name for it and the menu's. */
+    title: "Templates",
+    note: "Your own sets of changes, for one or for many.",
+    command: "Templates…",
+    edit: "Edit templates…",
+    /** The list: its columns (`for` is also the form's select), the buttons of a row and what they come to. */
+    name: "Name",
+    for: "For",
+    kinds: { player: "Players", staff: "Staff", club: "Clubs" } satisfies Record<Entity, string>,
+    actionsColumn: "Actions",
+    copy: "Copy",
+    copied: "Copied",
+    exported: (file: string) => `Saved to ${file}`,
+    delete: (name: string) => `Delete ${name}`,
+    confirmDelete: (name: string) => `Delete ${name}?`,
+    deleteConfirm: "Delete",
+    empty: "No templates yet.",
+    create: "New template",
+    import: "Import…",
+    /** The form: a new one's title, why Save waits, and Back, which asks before it drops changes. */
+    newTitle: "New template",
+    saveBlocked: "Fill in a name and every value to save",
+    back: "Back",
+    discard: "Discard changes?",
+    discardConfirm: "Discard",
+    /** The box another's template is pasted or read into. */
+    importTitle: "Import a template",
+    paste: "Paste a template here",
+    chooseFile: "Choose file…",
+    read: "Read",
+    /** The line that fills a form with a template or a recipe, and the mass edit's button that keeps its form. */
+    startFrom: "Start from",
+    nothing: "Nothing",
+    mine: "My templates",
+    recipes: "Recipes",
+    saveAs: "Save as template…",
+    /** The hover text of Mass edit in a squad's More actions. */
+    teamMassTitle: "Change values of the team's players, with a preview first",
+    /** The first two groups of the field select, and what they hold. */
+    wholeGroups: "Whole groups",
+    actions: "Actions",
+    groups: {
+      technical: "All technical attributes",
+      goalkeeping: "All goalkeeping attributes",
+      mental: "All mental attributes",
+      physical: "All physical attributes",
+      coaching: "All coaching attributes",
+      knowledge: "All knowledge attributes",
+      medical: "All medical attributes",
+    },
+    actionNames: { heal: "Heal injuries", keepPlaying: "Keep from retiring" },
+    /** Conditions: their label, the button that adds one, and the parts of a row. */
+    onlyThose: "Only those with",
+    addCondition: "Add condition",
+    age: "Age",
+    conditionRow: (position: number) => `Condition ${position}`,
+    howLabel: "Comparison",
+    how: { atLeast: "At least", atMost: "At most", between: "Between" },
+    least: "Least value",
+    most: "Most value",
+    removeCondition: "Remove this condition",
+    betweenOrder: "The first value cannot be above the second",
+    keepBetter: "Leave better values alone",
+    keepBetterTip: "A change that would make a value worse is not made.",
+    /**
+     * A step or a condition in words: `what` is a field, a group or "Age", and a value is written out already. A step
+     * for goalkeepers or outfield players only says so after `what`.
+     */
+    words: {
+      set: (what: string, value: string) => `${what} ${value}`,
+      add: (what: string, amount: string) => `${what} ${amount}`,
+      percent: (what: string, percent: string) => `${what}: ${percent}% of now`,
+      atLeast: (what: string, value: string) => `${what} at least ${value}`,
+      atMost: (what: string, value: string) => `${what} at most ${value}`,
+      between: (what: string, least: string, most: string) => `${what} ${least} to ${most}`,
+      byAge: (what: string, least: string, most: string) => `${what} at least ${least} to ${most}, by age`,
+      addYears: (what: string, years: number) =>
+        `${what} ${years < 0 ? "−" : "+"}${format(Math.abs(years))} ${Math.abs(years) === 1 ? "year" : "years"}`,
+      yearsAhead: (what: string, years: number) =>
+        `${what} at least ${format(years)} ${years === 1 ? "year" : "years"} ahead`,
+      forWho: {
+        goalkeepers: (what: string) => `${what}, goalkeepers:`,
+        outfield: (what: string) => `${what}, outfield players:`,
+      },
+    },
+    /** The dialog of a template applied to one, and a mass edit's preview with conditions. */
+    notFor: (name: string) => `Not for ${name}.`,
+    unmet: (condition: string, value: string) => `${condition} (${value})`,
+    meet: (entity: Entity, matching: number, total: number) =>
+      `${format(matching)} of ${entityCount[entity](total)} ${matching === 1 ? "meets" : "meet"} the conditions.`,
+    tableLabel: "Changes the template would make",
+    leftLabel: "What the template leaves alone",
+    undo: "Undo this template",
+    undoTitle: "Write everything this template changed back to the game",
   },
 
   /**

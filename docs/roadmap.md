@@ -278,7 +278,8 @@ before trusting them.
   waits show in the same small box (`Tips`, an element's `data-tip`) while the pointer rests on the element or the
   keys have reached it, under it and inside the window, where the browser's hover text was one long strip. The
   long ones were cut to a line each in every language. A few words, a name or a number can stay a hover text.
-- [ ] Recipes for a whole team from the squad's More actions menu, and recipes of the user's own.
+- [x] Recipes for a whole team from the squad's More actions menu, and recipes of the user's own: recipes, the
+  user's templates and mass edits are one thing (`templates.rs`), a list of conditions and steps in JSON.
 - [x] Destroy in the squad tab, the other way: morale 1, happiness and playing time happiness -100, no energy,
   35% match sharpness, jadedness 1000, cohesion 1 and the tactic known at its least (where a human picks it), as
   one team action and one batch after a question, undone with one Undo. No value is made better than it was (a

@@ -91,10 +91,9 @@ export async function run({ app, report, probe }) {
   const edited = await app.must("apply_edits", { entity: "player", uid: player.uid, edits: [{ field: FIELD, value }] });
   const single = edited.applied[0];
   const preview = await app.must("plan_mass_edit", {
-    entity: "player",
     query: "",
     filters: { playerFilter: { clubUid: club.uid } },
-    operations: [{ field: MASS_FIELD, operation: { op: "add", amount: 3 } }],
+    template: { entity: "player", steps: [{ field: MASS_FIELD, add: 1 }] },
   });
   const mass = await app.must("apply_mass_edit", { id: preview.id });
   report.check("a change and a mass edit are made", single !== undefined && mass.applied > 1 && mass.failed.length === 0,

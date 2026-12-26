@@ -1,10 +1,9 @@
 // Recipes: ready-made sets of changes to one player or one club, such as "Make a wonderkid". The Recipes button sits
-// beside Max attributes in a player's profile (and in one of a member of staff once there is a template for staff) and
-// in the header of a club's, and opens a menu of them; the command
-// palette lists the recipes of the profile on show too. Picking one opens a dialog that says exactly what it would
-// write, like the preview of a mass edit, applies it as one batch, and can undo it. The user's templates for this kind
-// of thing (made in the Changes view) are the menu's last section, each with a dialog of its own: what each value is now
-// and would be after, Apply, and Delete template. A player's menu also has Copy from players and Build a player, after
+// beside Max attributes in a player's and a member of staff's profile and in the header of a club's, and opens a menu
+// of them; the command palette lists the recipes of the profile on show too. Picking one opens a dialog that says
+// exactly what it would write, like the preview of a mass edit, applies it as one batch, and can undo it. The user's
+// templates for this kind of thing are the menu's last section and open the same dialog; its last item opens the
+// templates themselves (see `TemplatesDialog`). A player's menu also has Copy from players and Build a player, after
 // the recipes (see `CloneDialog` and `BuildDialog`).
 
 import {
@@ -23,10 +22,8 @@ import { BuildDialog } from "./BuildDialog";
 import { CloneDialog } from "./CloneDialog";
 import { valueText } from "./editDraft";
 import {
-  applyRecipe,
   applyTemplate,
   changeLog,
-  deleteTemplate,
   isStoredFiner,
   planRecipe,
   planTemplate,
@@ -44,27 +41,24 @@ import {
   profileText,
   recipeText as text,
   shapingText,
+  templateText,
   valueChange,
 } from "./labels";
 import { undoFailureLines } from "./massDraft";
 import { TeamActionMenu, type MenuAction } from "./TeamActionMenu";
+import { conditionText, recipeName, recipeNote, templateLine } from "./templateWords";
 import type {
-  ApplyReport,
   EditField,
   LoggedChange,
   MassReport,
   PlayerDetails,
   RecipeInfo,
-  RecipePreview,
   Template,
-  TemplatePlan,
+  TemplateCondition,
+  TemplatePreview,
 } from "./types";
 import { useModal } from "./useModal";
 import { EditorContext } from "./useProfileEditing";
-
-/** The name of a recipe by its key, and the sentence that says what it does; a key the dictionary lacks is shown. */
-const recipeName = (key: string) => (text.names as Partial<Record<string, string>>)[key] ?? key;
-const recipeNote = (key: string) => (text.notes as Partial<Record<string, string>>)[key] ?? "";
 
 /** What the command palette reaches of the Recipes button on show (see `App`). */
 export interface RecipeHost {
@@ -114,29 +108,35 @@ export const recipeCommand = (key: string) =>
       : text.command(recipeName(key));
 
 interface RecipeMenuProps {
-  /** A member of staff has no recipes: his button is there once there is a template for staff. */
+  /** A member of staff has no recipes: his menu has the templates alone. */
   entity: "player" | "staff" | "club";
   uid: number;
   name: string;
-  /** A player's age, which some recipes go by; null when it is not known, and for a club. */
+  /** The age of a player or a member of staff, which some go by; null when it is not known, and for a club. */
   age?: number | null;
   /** A player's profile, which Copy from players and Build a player start from. */
   player?: PlayerDetails;
 }
 
+/** What the dialog applies: a recipe, or one of the user's templates. */
+type Source = { recipe: RecipeInfo } | { template: Template };
+
+/** The longest note a template's menu item has: its changes in words, cut there. */
+const NOTE_LENGTH = 100;
+
 /**
- * The Recipes button and its menu, and the dialog of the recipe picked. Nothing at all until the app has said which
- * recipes there are for this kind of thing. A recipe that is not for this player (a wonderkid older than 21) is
- * dimmed, and its hover text says whom it is for.
+ * The Recipes button and its menu, and the dialog of what was picked. Nothing at all until the app has said which
+ * recipes there are. A recipe or a template whose condition on age this player does not meet (a wonderkid older than
+ * 21) is dimmed, and its hover text says the condition.
  */
 export function RecipeMenu({ entity, uid, name, age = null, player }: RecipeMenuProps) {
-  const { editable } = useContext(EditorContext);
-  const [offered, setOffered] = useState<RecipeInfo[]>([]);
-  const [open, setOpen] = useState<RecipeInfo | null>(null);
-  // The user's templates for this kind of thing, read when the button comes and each time the menu opens; the one
-  // whose dialog is open.
+  const { editable, openTemplates } = useContext(EditorContext);
+  const [offered, setOffered] = useState<RecipeInfo[] | null>(null);
+  const [open, setOpen] = useState<Source | null>(null);
+  // The user's templates for this kind of thing, read when the button comes and each time the menu opens, with the
+  // field table their words go by.
   const [saved, setSaved] = useState<Template[]>([]);
-  const [openTemplate, setOpenTemplate] = useState<Template | null>(null);
+  const [fields, setFields] = useState<EditField[]>([]);
   // Copy from players or Build a player, while its dialog is open.
   const [shaping, setShaping] = useState<typeof COPY_KEY | typeof BUILD_KEY | null>(null);
   // Neither stays open over another player.
@@ -144,12 +144,13 @@ export function RecipeMenu({ entity, uid, name, age = null, player }: RecipeMenu
   const button = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
   const mounted = useRef(true);
+  const byKey = useMemo(() => new Map(fields.map((field) => [field.key, field] as const)), [fields]);
 
   useEffect(() => {
     let current = true;
     recipes()
-      .then((all) => current && setOffered(all.filter((recipe) => recipe.entity === entity)))
-      .catch(() => {});
+      .then((all) => current && setOffered(all.filter((recipe) => recipe.template.entity === entity)))
+      .catch(() => current && setOffered([]));
     return () => {
       current = false;
     };
@@ -158,6 +159,9 @@ export function RecipeMenu({ entity, uid, name, age = null, player }: RecipeMenu
   const readTemplates = useCallback(() => {
     templates(entity)
       .then((all) => mounted.current && setSaved(all.filter((template) => template.entity === entity)))
+      .catch(() => {});
+    fieldTable(entity)
+      .then((table) => mounted.current && setFields(table))
       .catch(() => {});
   }, [entity]);
 
@@ -171,46 +175,63 @@ export function RecipeMenu({ entity, uid, name, age = null, player }: RecipeMenu
 
   // Once the dialog is gone, focus goes back to the button that opened it.
   useEffect(() => {
-    const isOpen = open !== null || openTemplate !== null || shaping !== null;
+    const isOpen = open !== null || shaping !== null;
     if (wasOpen.current && !isOpen) {
       button.current?.focus();
     }
     wasOpen.current = isOpen;
-  }, [open, openTemplate, shaping]);
+  }, [open, shaping]);
 
-  const tooOld = (recipe: RecipeInfo) => recipe.oldest !== null && (age === null || age > recipe.oldest);
-  const actions: MenuAction<string>[] = [
-    ...offered.map((recipe) => ({
-      action: recipe.key,
-      label: recipeName(recipe.key),
-      title: tooOld(recipe) && recipe.oldest !== null ? text.tooOld(recipe.oldest) : recipeNote(recipe.key),
-      waiting: tooOld(recipe),
+  /** The condition on age this one does not meet, if there is one. */
+  const tooOld = ({ only = [] }: Template): TemplateCondition | undefined =>
+    only.find(
+      ({ field, atLeast, atMost }) =>
+        field === "age" &&
+        (age === null || (atLeast !== undefined && age < atLeast) || (atMost !== undefined && age > atMost)),
+    );
+  const item = (action: string, label: string, template: Template, note: string, section?: string) => {
+    const unmet = tooOld(template);
+    return {
+      action,
+      label,
+      title: unmet ? conditionText(unmet, entity, byKey) : note,
+      waiting: unmet !== undefined,
       dialog: true,
-    })),
-    ...(player && offered.length > 0
+      section,
+    };
+  };
+  const noteOf = (template: Template) => {
+    const line = templateLine(template, byKey);
+    return line.length > NOTE_LENGTH ? `${line.slice(0, NOTE_LENGTH - 1)}…` : line;
+  };
+  const listed = offered ?? [];
+  const actions: MenuAction<string>[] = [
+    ...listed.map((recipe) => item(recipe.key, recipeName(recipe.key), recipe.template, recipeNote(recipe.key))),
+    ...(player && listed.length > 0
       ? [
           { action: COPY_KEY, label: shapingText.copyMenu, title: shapingText.copyNote, waiting: false, dialog: true },
           { action: BUILD_KEY, label: shapingText.buildMenu, title: shapingText.buildNote, waiting: false, dialog: true },
         ]
       : []),
     // The user's templates last, under their own heading; their keys cannot be a recipe's.
-    ...saved.map((template) => ({
-      action: TEMPLATE_KEY + template.name,
-      label: template.name,
-      title: text.templateValues(template.values.length),
-      waiting: false,
-      dialog: true,
-      section: text.templates,
-    })),
+    ...saved.map((template) =>
+      item(TEMPLATE_KEY + template.name, template.name, template, noteOf(template), text.templates),
+    ),
+    ...(openTemplates
+      ? [{ action: EDIT_KEY, label: templateText.edit, title: "", waiting: false, dialog: true, section: text.templates }]
+      : []),
   ];
   const pick = (key: string) => {
     if (key === COPY_KEY || key === BUILD_KEY) {
       setShaping(key);
+    } else if (key === EDIT_KEY) {
+      openTemplates?.();
     } else if (key.startsWith(TEMPLATE_KEY)) {
-      const wanted = key.slice(TEMPLATE_KEY.length);
-      setOpenTemplate(saved.find((template) => template.name === wanted) ?? null);
+      const template = saved.find((other) => other.name === key.slice(TEMPLATE_KEY.length));
+      setOpen(template ? { template } : null);
     } else {
-      setOpen(offered.find((recipe) => recipe.key === key) ?? null);
+      const recipe = listed.find((other) => other.key === key);
+      setOpen(recipe ? { recipe } : null);
     }
   };
 
@@ -220,10 +241,10 @@ export function RecipeMenu({ entity, uid, name, age = null, player }: RecipeMenu
     host.current = {
       button: () => button.current,
       keys:
-        open === null && openTemplate === null && shaping === null
+        open === null && shaping === null
           ? [
-              ...offered.filter((recipe) => !tooOld(recipe)).map((recipe) => recipe.key),
-              ...(player && offered.length > 0 ? [COPY_KEY, BUILD_KEY] : []),
+              ...listed.filter((recipe) => !tooOld(recipe.template)).map((recipe) => recipe.key),
+              ...(player && listed.length > 0 ? [COPY_KEY, BUILD_KEY] : []),
             ]
           : [],
       open: pick,
@@ -236,7 +257,7 @@ export function RecipeMenu({ entity, uid, name, age = null, player }: RecipeMenu
     };
   }, []);
 
-  if (actions.length === 0) {
+  if (offered === null || actions.length === 0) {
     return null;
   }
   return (
@@ -252,278 +273,16 @@ export function RecipeMenu({ entity, uid, name, age = null, player }: RecipeMenu
         title={text.buttonTitle}
         className="max-toggle squad-more recipe-toggle"
       />
-      {open && <RecipeDialog recipe={open} uid={uid} name={name} onClose={() => setOpen(null)} />}
+      {open && <RecipeDialog source={open} entity={entity} uid={uid} name={name} onClose={() => setOpen(null)} />}
       {player && shaping === COPY_KEY && <CloneDialog key={uid} player={player} onClose={() => setShaping(null)} />}
       {player && shaping === BUILD_KEY && <BuildDialog key={uid} player={player} onClose={() => setShaping(null)} />}
-      {openTemplate && (
-        <TemplateDialog
-          template={openTemplate}
-          entity={entity}
-          uid={uid}
-          name={name}
-          onDeleted={(left) => setSaved(left.filter((template) => template.entity === entity))}
-          onClose={() => setOpenTemplate(null)}
-        />
-      )}
     </>
   );
 }
 
-/** What the action of a template in the menu starts with, before its name. */
+/** What the action of a template in the menu starts with, before its name; the item that opens the templates. */
 const TEMPLATE_KEY = "template:";
-
-interface TemplateDialogProps {
-  template: Template;
-  entity: "player" | "staff" | "club";
-  uid: number;
-  /** The player, the member of staff or the club it is written to. */
-  name: string;
-  /** Called with the templates left once it is deleted. */
-  onDeleted: (left: Template[]) => void;
-  onClose: () => void;
-}
-
-/**
- * The dialog of a template: what each of its values is now and would be after, worked out as soon as it opens. A value
- * that cannot be written says why in place of After; one that is the same already is quiet. Apply writes the values,
- * each as a change of its own; Delete template deletes it at once. Laid out as a recipe's.
- */
-function TemplateDialog({ template, entity, uid, name, onDeleted, onClose }: TemplateDialogProps) {
-  const { onEdited } = useContext(EditorContext);
-  const titleId = useId();
-  const subjectId = useId();
-  const dialog = useRef<HTMLDivElement>(null);
-  const result = useRef<HTMLDivElement>(null);
-  const alive = useRef(true);
-  const running = useRef(false);
-
-  const [fields, setFields] = useState<EditField[]>([]);
-  const [plan, setPlan] = useState<TemplatePlan | null>(null);
-  const [busy, setBusy] = useState<"preview" | "apply" | "delete" | null>("preview");
-  const [report, setReport] = useState<ApplyReport | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const byKey = useMemo(() => new Map(fields.map((field) => [field.key, field] as const)), [fields]);
-  const applied = report !== null;
-
-  useModal(dialog, busy === null, onClose);
-
-  useEffect(() => {
-    alive.current = true;
-    dialog.current?.focus();
-    Promise.all([fieldTable(entity), planTemplate(template.name, uid)]).then(
-      ([table, planned]) => {
-        if (alive.current) {
-          setFields(table);
-          setPlan(planned);
-          setBusy(null);
-        }
-      },
-      (e) => {
-        if (alive.current) {
-          setError(describeError(e));
-          setBusy(null);
-        }
-      },
-    );
-    return () => {
-      alive.current = false;
-    };
-  }, [entity, template.name, uid]);
-
-  // When a call is over, focus that was lost with a disabled button goes to the outcome, or back to the dialog.
-  const wasBusy = useRef(false);
-  useEffect(() => {
-    const was = wasBusy.current;
-    wasBusy.current = busy !== null;
-    if (!was || busy !== null) {
-      return;
-    }
-    const box = dialog.current;
-    const active = document.activeElement;
-    if (box && active instanceof HTMLElement && box.contains(active) && !active.matches(":disabled")) {
-      return;
-    }
-    (applied ? result.current : box)?.focus();
-  }, [busy, applied]);
-
-  /** Runs one call at a time; what it throws is shown. */
-  const run = async (what: "apply" | "delete", task: () => Promise<void>) => {
-    if (running.current) {
-      return;
-    }
-    running.current = true;
-    setBusy(what);
-    setError(null);
-    try {
-      await task();
-    } catch (e) {
-      if (alive.current) {
-        setError(describeError(e));
-      }
-    } finally {
-      running.current = false;
-      if (alive.current) {
-        setBusy(null);
-      }
-    }
-  };
-
-  const writable = plan === null ? 0 : plan.rows.filter((row) => !row.error && row.old !== row.new).length;
-
-  const apply = () =>
-    run("apply", async () => {
-      const done = await applyTemplate(template.name, uid);
-      // The game has changed: the lists, the profile and the change log read it again.
-      if (done.applied.length > 0) {
-        onEdited();
-      }
-      if (alive.current) {
-        setReport(done);
-      }
-    });
-
-  const remove = () =>
-    run("delete", async () => {
-      const left = await deleteTemplate(template.name);
-      onDeleted(left);
-      onClose();
-    });
-
-  const shown = (field: EditField | undefined, stored: number) =>
-    valueText(field, field ? shownValue(field, stored) : stored);
-
-  return createPortal(
-    // A click beside the dialog does nothing, and keeps focus where it is.
-    <div
-      className="modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          event.preventDefault();
-        }
-      }}
-    >
-      <div
-        ref={dialog}
-        className="modal mass-dialog recipe-dialog template-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={subjectId}
-        aria-busy={busy !== null || undefined}
-        tabIndex={-1}
-      >
-        <header className="modal-head">
-          <h2 id={titleId}>{template.name}</h2>
-          <p id={subjectId} className="mass-scope">
-            {name}
-          </p>
-          <p className="mass-scope-note">
-            {text.template} · {text.templateValues(template.values.length)}
-          </p>
-        </header>
-
-        <div className="modal-body">
-          {busy === "preview" && (
-            <p className="muted" role="status">
-              {text.working}
-            </p>
-          )}
-          {plan !== null && writable === 0 && plan.rows.every((row) => !row.error) && !applied && (
-            <p className="mass-summary" role="status">
-              {text.templateNothing}
-            </p>
-          )}
-          {plan !== null && plan.rows.length > 0 && (
-            <div className="mass-listing">
-              <div className="mass-table-wrap" role="region" aria-label={text.templateTable} tabIndex={0}>
-                <table className="grid mass-grid recipe-changes template-changes">
-                  <thead>
-                    <tr>
-                      <th>{massEditText.columns.field}</th>
-                      <th>{text.templateNow}</th>
-                      <th>{text.templateAfter}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {plan.rows.map((row) => {
-                      const field = byKey.get(row.field);
-                      const same = !row.error && row.old === row.new;
-                      // An attribute is stored on a finer scale than it is shown: the hover text has the stored values.
-                      const stored =
-                        isStoredFiner(field) && row.old !== null
-                          ? changesText.stored(valueChange(row.old, row.new))
-                          : undefined;
-                      return (
-                        <tr key={row.field} className={same ? "same" : undefined}>
-                          <td>{fieldLabel(entity, row.field)}</td>
-                          <td className="change-value" title={stored}>
-                            {row.old === null ? profileText.none : shown(field, row.old)}
-                          </td>
-                          {row.error ? (
-                            <td className="reason">{describeError(row.error)}</td>
-                          ) : (
-                            <td className="change-value" title={stored}>
-                              {shown(field, row.new)}
-                            </td>
-                          )}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* What Apply did: outside the scrolling body, so that it is always in view. */}
-        <div ref={result} className="mass-result" role="status" aria-live="polite" tabIndex={applied ? 0 : -1}>
-          {report !== null && (
-            <>
-              <p>{text.templateApplied(report.applied.length, report.failed.length)}</p>
-              <Problems
-                lines={report.failed.map((failed) => `${fieldLabel(entity, failed.field)}: ${describeError(failed.error)}`)}
-              />
-            </>
-          )}
-        </div>
-        {error !== null && (
-          <div className="banner mass-error" role="alert">
-            {error}
-          </div>
-        )}
-
-        <footer className="modal-foot">
-          <span className="mass-foot-note">{applied || plan === null ? "" : massEditText.hint}</span>
-          <button
-            type="button"
-            className="danger template-delete"
-            disabled={busy !== null}
-            onClick={() => void remove()}
-          >
-            {text.deleteTemplate}
-          </button>
-          {!applied && plan !== null && (
-            <button
-              type="button"
-              className="primary mass-apply"
-              disabled={writable === 0 || busy !== null}
-              data-tip={writable === 0 ? massEditText.applyNothing : massEditText.applyTitle(writable)}
-              onClick={() => void apply()}
-            >
-              {busy === "apply" ? massEditText.applying : massEditText.apply}
-            </button>
-          )}
-          <button type="button" className="mass-close" disabled={busy !== null} onClick={onClose}>
-            {applied ? massEditText.close : text.cancel}
-          </button>
-        </footer>
-      </div>
-    </div>,
-    document.body,
-  );
-}
+const EDIT_KEY = "editTemplates";
 
 /** What a call is under way for, while one is. */
 type Busy = "preview" | "apply" | "undo";
@@ -535,21 +294,25 @@ interface UndoOutcome {
 }
 
 interface RecipeDialogProps {
-  recipe: RecipeInfo;
+  source: Source;
+  entity: "player" | "staff" | "club";
   uid: number;
-  /** The player or the club the recipe is for. */
+  /** The player, the member of staff or the club it is written to. */
   name: string;
   onClose: () => void;
 }
 
 /**
- * The dialog of a recipe: it works the recipe out as soon as it opens and lists what it would write, value by value,
+ * The dialog of a recipe or a template: it works it out as soon as it opens and lists what it would write, value by value,
  * with what stays because it is as good already and what is left alone and why. Apply writes it as one batch; Undo
- * takes the batch back. Laid out as the preview of a mass edit is.
+ * takes the batch back. For someone who does not meet its conditions it says which. Laid out as the preview of a mass
+ * edit is.
  */
-function RecipeDialog({ recipe, uid, name, onClose }: RecipeDialogProps) {
+function RecipeDialog({ source, entity, uid, name, onClose }: RecipeDialogProps) {
   const { onEdited } = useContext(EditorContext);
-  const { entity, key } = recipe;
+  const recipe = "recipe" in source ? source.recipe.key : null;
+  const template = "template" in source ? source.template : null;
+  const templateName = template?.name ?? "";
   const titleId = useId();
   const subjectId = useId();
   const dialog = useRef<HTMLDivElement>(null);
@@ -558,7 +321,7 @@ function RecipeDialog({ recipe, uid, name, onClose }: RecipeDialogProps) {
   const running = useRef(false);
 
   const [fields, setFields] = useState<EditField[]>([]);
-  const [preview, setPreview] = useState<RecipePreview | null>(null);
+  const [preview, setPreview] = useState<TemplatePreview | null>(null);
   const [busy, setBusy] = useState<Busy | null>("preview");
   const [report, setReport] = useState<MassReport | null>(null);
   const [undone, setUndone] = useState<UndoOutcome | null>(null);
@@ -573,7 +336,8 @@ function RecipeDialog({ recipe, uid, name, onClose }: RecipeDialogProps) {
   useEffect(() => {
     alive.current = true;
     dialog.current?.focus();
-    Promise.all([fieldTable(entity), planRecipe(key, uid)]).then(
+    const planned = recipe === null ? planTemplate(templateName, uid) : planRecipe(recipe, uid);
+    Promise.all([fieldTable(entity), planned]).then(
       ([table, planned]) => {
         if (alive.current) {
           setFields(table);
@@ -591,7 +355,7 @@ function RecipeDialog({ recipe, uid, name, onClose }: RecipeDialogProps) {
     return () => {
       alive.current = false;
     };
-  }, [entity, key, uid]);
+  }, [entity, recipe, templateName, uid]);
 
   // A disabled control cannot keep focus: when a call is over, focus that was lost with it goes to the outcome, or
   // back to the dialog.
@@ -637,7 +401,7 @@ function RecipeDialog({ recipe, uid, name, onClose }: RecipeDialogProps) {
     preview.changes > 0 &&
     run("apply", async () => {
       try {
-        const done = await applyRecipe(preview.id);
+        const done = await applyTemplate(preview.id);
         // The game has changed: the lists, the profile and the change log read it again.
         if (done.applied > 0) {
           onEdited();
@@ -684,6 +448,7 @@ function RecipeDialog({ recipe, uid, name, onClose }: RecipeDialogProps) {
   const applyTitle =
     preview === null || preview.changes === 0 ? massEditText.applyNothing : massEditText.applyTitle(preview.changes);
   const stepField = { heal: "injuries", keepPlaying: "retirement" } as const;
+  const unmet = preview?.unmet ?? [];
 
   return createPortal(
     // A click beside the dialog does nothing, and keeps focus where it is.
@@ -706,11 +471,13 @@ function RecipeDialog({ recipe, uid, name, onClose }: RecipeDialogProps) {
         tabIndex={-1}
       >
         <header className="modal-head">
-          <h2 id={titleId}>{recipeName(key)}</h2>
+          <h2 id={titleId}>{recipe === null ? templateName : recipeName(recipe)}</h2>
           <p id={subjectId} className="mass-scope">
             {name}
           </p>
-          <p className="mass-scope-note">{recipeNote(key)}</p>
+          <p className="mass-scope-note recipe-note">
+            {recipe === null ? template && templateLine(template, byKey) : recipeNote(recipe)}
+          </p>
         </header>
 
         <div className="modal-body">
@@ -721,11 +488,36 @@ function RecipeDialog({ recipe, uid, name, onClose }: RecipeDialogProps) {
           )}
           {/* A live region that is always there, so that it is read out when the preview fills it. */}
           <p className="mass-summary" role="status">
-            {preview ? text.summary(preview.changes, preview.kept.length, left) : ""}
+            {preview === null
+              ? ""
+              : unmet.length > 0
+                ? templateText.notFor(name)
+                : text.summary(preview.changes, preview.kept.length, left)}
           </p>
+          {unmet.length > 0 && (
+            <ul className="recipe-unmet">
+              {unmet.map((condition) => (
+                <li key={`${condition.field}:${condition.atLeast}:${condition.atMost}`}>
+                  {templateText.unmet(
+                    conditionText(condition, entity, byKey),
+                    condition.value === null
+                      ? profileText.none
+                      : condition.field === "age"
+                        ? formatNumber(condition.value)
+                        : valueText(
+                            byKey.get(condition.field),
+                            byKey.get(condition.field)?.kind === "i32"
+                              ? shownValue(byKey.get(condition.field)!, condition.value)
+                              : condition.value,
+                          ),
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
           {preview !== null && preview.changes > 0 && (
             <div className="mass-listing">
-              <div className="mass-table-wrap" role="region" aria-label={text.tableLabel} tabIndex={0}>
+              <div className="mass-table-wrap" role="region" aria-label={recipe === null ? templateText.tableLabel : text.tableLabel} tabIndex={0}>
                 <table className="grid mass-grid mass-changes recipe-changes">
                   <thead>
                     <tr>
@@ -799,7 +591,7 @@ function RecipeDialog({ recipe, uid, name, onClose }: RecipeDialogProps) {
             // Open from the start: there are few of them, and why a step does nothing is what the reader wants to know.
             <details className="mass-skipped" open>
               <summary>{massEditText.skippedHeading(left)}</summary>
-              <div className="mass-table-wrap" role="region" aria-label={text.leftLabel} tabIndex={0}>
+              <div className="mass-table-wrap" role="region" aria-label={recipe === null ? templateText.leftLabel : text.leftLabel} tabIndex={0}>
                 <table className="grid mass-grid recipe-changes">
                   <thead>
                     <tr>
@@ -867,10 +659,10 @@ function RecipeDialog({ recipe, uid, name, onClose }: RecipeDialogProps) {
               type="button"
               className="mass-undo"
               disabled={busy !== null}
-              data-tip={text.undoTitle}
+              data-tip={recipe === null ? templateText.undoTitle : text.undoTitle}
               onClick={() => void undo()}
             >
-              {busy === "undo" ? massEditText.undoing : text.undo}
+              {busy === "undo" ? massEditText.undoing : recipe === null ? templateText.undo : text.undo}
             </button>
           )}
           {!applied && preview !== null && (

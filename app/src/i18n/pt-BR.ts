@@ -13,7 +13,6 @@ import type {
   ExportEntity,
   ExportFormat,
   GraphicsCounts,
-  MassOperationKind,
   MassPreview,
   OpportunityKind,
   PlayerSort,
@@ -22,6 +21,7 @@ import type {
   StaffSort,
   Storefront,
 } from "../types";
+import type { OperationKind } from "../massDraft";
 import { fieldName } from "./fieldNames";
 import { reasonText } from "./reasons";
 import type { ErrorTexts, Strings } from "./en";
@@ -99,6 +99,12 @@ const CONTRACT_TYPES: Partial<Record<number, string>> = {
  */
 
 /** The name of the field a failure names. */
+/** The reasons the Rust side gives for a field that cannot be changed some way. */
+const UNSUPPORTED: Partial<Record<string, string>> = {
+  "the player's age is not known": "a idade do jogador não é conhecida",
+  "the template has no value for his age": "o modelo não tem um valor para a idade dele",
+};
+
 const field = (key: string | undefined) => fieldName(ptBR, key ?? "");
 
 /** A day the commands name as "20280131", written out: "31 de janeiro de 2028". */
@@ -140,6 +146,14 @@ const errors: ErrorTexts = {
   "template.empty": () => "Nenhuma das alterações selecionadas é um valor que um modelo possa guardar.",
   "template.mixed": () => "Um modelo guarda valores de um só tipo. Selecione só alterações de jogadores, de funcionários ou de clubes.",
   "template.full": () => "Não há espaço para outro modelo. Exclua um antes.",
+  "template.taken": (p) => `Já existe um modelo chamado ${p.name}.`,
+  "template.notOne": () => "Isto não é um modelo do FMLibreEditor.",
+  "template.step": (p) => `Não é possível ler a alteração ${p.number} do modelo.`,
+  "template.condition": (p) =>
+    `A condição de ${p.field === "age" ? "Idade" : field(p.field)} precisa de um mínimo ou um máximo, o menor primeiro.`,
+  "template.tooLong": (p) => `Um modelo comporta até ${p.steps} alterações e ${p.conditions} condições.`,
+  "template.none": (p) => `Não há modelo chamado ${p.name}.`,
+  "recipe.outOfDate": () => "Esta prévia está desatualizada. Abra-a de novo.",
   "freezer.limits": (p) =>
     `Os limites precisam estar em ordem e entre ${p.min} e ${p.max}.`,
   "freezer.until": () => `Esse dia já passou.`,
@@ -152,7 +166,7 @@ const errors: ErrorTexts = {
   "edit.goalkeepersOnly": () => "Este status é só para goleiros.",
   "edit.outfieldOnly": () => "Este status não é para goleiros.",
   "edit.taken": (p) => `O número ${p.value} já está em uso: ${p.name ?? `o jogador com UID ${p.uid}`} usa essa camisa.`,
-  "edit.unsupported": (p) => `${field(p.field)} não pode ser alterado dessa forma: ${p.reason}.`,
+  "edit.unsupported": (p) => `${field(p.field)} não pode ser alterado dessa forma: ${UNSUPPORTED[p.reason] ?? p.reason}.`,
   "edit.noRecord": (p) => `${field(p.field)} não pode ser alterado aqui: o registro está ausente ou não confere.`,
   "edit.unset": (p) => `${field(p.field)} não está definido no jogo, então foi mantido como está.`,
   "edit.implausible": (p) => `${field(p.field)} mostra ${p.value}, valor que ele não pode ter; foi mantido como está por segurança.`,
@@ -2497,16 +2511,22 @@ export const ptBR: Strings = {
     row: (position: number) => `Alteração ${position}`,
     field: "Campo",
     operation: "Operação",
-    operations: { set: "Definir como", add: "Somar", scale: "Escalar para %", addYears: "Somar anos" } satisfies Record<
-      MassOperationKind["op"],
-      string
-    >,
-    /** The name of the value input, by operation. */
-    values: { set: "Valor", add: "Quantia", scale: "Porcentagem", addYears: "Anos" } satisfies Record<
-      MassOperationKind["op"],
-      string
-    >,
-    /** Hover text of the amount of an Add. */
+    operations: {
+      set: "Definir como",
+      add: "Somar",
+      percent: "Escalar para %",
+      atLeast: "No mínimo",
+      atMost: "No máximo",
+      addYears: "Somar anos",
+    } satisfies Record<OperationKind, string>,
+    values: {
+      set: "Valor",
+      add: "Quantia",
+      percent: "Porcentagem",
+      atLeast: "Valor",
+      atMost: "Valor",
+      addYears: "Anos",
+    } satisfies Record<OperationKind, string>,
     addTitle: "Somada a cada valor como mostrado; um número negativo subtrai",
     /** The same for a percentage: the amount is in percentage points, not a percent of the value (that is Scale). */
     addPointsTitle: "Pontos percentuais somados a cada valor (70% mais 10 dá 80%); um número negativo subtrai",
@@ -2529,10 +2549,10 @@ export const ptBR: Strings = {
     yearsDateOnly: "Só uma data pode ser movida em anos",
     addField: "Adicionar um campo",
     /** Hover text of Add a field when the rows are full; `max` is how many fields one mass edit changes. */
-    addFieldFull: (max: number) => `Uma edição em massa altera até ${max} campos`,
+    addFieldFull: (max) => `Até ${max} campos de uma vez`,
     remove: "Remover este campo",
     /** Hover text of Remove on the only row. */
-    removeLast: "Uma edição em massa precisa de pelo menos um campo",
+    removeLast: "É preciso ao menos um campo",
 
     // The preview
     preview: "Prévia",
@@ -4236,7 +4256,6 @@ export const ptBR: Strings = {
       richClub: "Saldo, orçamento de transferências e orçamento salarial até o nível dos clubes mais ricos.",
       topFacilities: "As cinco instalações em 20.",
     },
-    tooOld: (oldest: number) => `Para jogadores de ${oldest} anos ou menos`,
     command: (recipe: string) => `Receita: ${recipe}`,
     working: "Calculando as alterações…",
     summary: (changes: number, kept: number, left: number) =>
@@ -4256,15 +4275,93 @@ export const ptBR: Strings = {
     undo: "Desfazer esta receita",
     undoTitle: "Grava de volta no jogo tudo o que esta receita alterou",
     templates: "Modelos",
-    template: "Modelo",
-    templateValues: (count: number) => (count === 1 ? "1 valor" : `${format(count)} valores`),
     templateNow: "Agora",
     templateAfter: "Depois",
-    templateTable: "Valores que o modelo gravaria",
-    templateNothing: "Nada a gravar: os valores já são os mesmos.",
-    deleteTemplate: "Excluir modelo",
     cancel: "Cancelar",
-    templateApplied: (written: number, refused: number) => `${written === 1 ? "1 valor gravado" : `${format(written)} valores gravados`}, ${format(refused)} recusado${refused === 1 ? "" : "s"}`,
+  },
+
+  templates: {
+    title: "Modelos",
+    note: "Seus próprios conjuntos de alterações, para um ou para muitos.",
+    command: "Modelos…",
+    edit: "Editar modelos…",
+    name: "Nome",
+    for: "Para",
+    kinds: { player: "Jogadores", staff: "Funcionários", club: "Clubes" },
+    actionsColumn: "Ações",
+    copy: "Copiar",
+    copied: "Copiado",
+    exported: (file: string) => `Salvo em ${file}`,
+    delete: (name: string) => `Excluir ${name}`,
+    confirmDelete: (name: string) => `Excluir ${name}?`,
+    deleteConfirm: "Excluir",
+    empty: "Ainda não há modelos.",
+    create: "Novo modelo",
+    import: "Importar…",
+    newTitle: "Novo modelo",
+    saveBlocked: "Preencha o nome e todos os valores para salvar",
+    back: "Voltar",
+    discard: "Descartar as alterações?",
+    discardConfirm: "Descartar",
+    importTitle: "Importar um modelo",
+    paste: "Cole um modelo aqui",
+    chooseFile: "Escolher arquivo…",
+    read: "Ler",
+    startFrom: "Partir de",
+    nothing: "Nada",
+    mine: "Meus modelos",
+    recipes: "Receitas",
+    saveAs: "Salvar como modelo…",
+    teamMassTitle: "Altera valores dos jogadores do time, com prévia antes",
+    wholeGroups: "Grupos inteiros",
+    actions: "Ações",
+    groups: {
+      technical: "Todos os atributos técnicos",
+      goalkeeping: "Todos os atributos de goleiro",
+      mental: "Todos os atributos mentais",
+      physical: "Todos os atributos físicos",
+      coaching: "Todos os atributos de treinamento",
+      knowledge: "Todos os atributos de conhecimento",
+      medical: "Todos os atributos médicos",
+    },
+    actionNames: { heal: "Curar lesões", keepPlaying: "Impedir a aposentadoria" },
+    onlyThose: "Somente quem tiver",
+    addCondition: "Adicionar condição",
+    age: "Idade",
+    conditionRow: (position: number) => `Condição ${position}`,
+    howLabel: "Comparação",
+    how: { atLeast: "No mínimo", atMost: "No máximo", between: "Entre" },
+    least: "Valor mínimo",
+    most: "Valor máximo",
+    removeCondition: "Remover esta condição",
+    betweenOrder: "O primeiro valor não pode passar do segundo",
+    keepBetter: "Não mexer em valores melhores",
+    keepBetterTip: "Uma alteração que pioraria um valor não é feita.",
+    words: {
+      set: (what: string, value: string) => `${what} ${value}`,
+      add: (what: string, amount: string) => `${what} ${amount}`,
+      percent: (what: string, percent: string) => `${what}: ${percent}% do atual`,
+      atLeast: (what: string, value: string) => `${what} no mínimo ${value}`,
+      atMost: (what: string, value: string) => `${what} no máximo ${value}`,
+      between: (what: string, least: string, most: string) => `${what} de ${least} a ${most}`,
+      byAge: (what: string, least: string, most: string) => `${what} no mínimo de ${least} a ${most}, pela idade`,
+      addYears: (what: string, years: number) =>
+        `${what} ${years < 0 ? "−" : "+"}${format(Math.abs(years))} ${Math.abs(years) === 1 ? "ano" : "anos"}`,
+      yearsAhead: (what: string, years: number) =>
+        `${what} no mínimo ${format(years)} ${years === 1 ? "ano" : "anos"} à frente`,
+      forWho: {
+        goalkeepers: (what: string) => `${what}, goleiros:`,
+        outfield: (what: string) => `${what}, jogadores de linha:`,
+      },
+    },
+    notFor: (name: string) => `Não é para ${name}.`,
+    unmet: (condition: string, value: string) => `${condition} (${value})`,
+    meet: (entity: Entity, matching: number, total: number) =>
+      `${format(matching)} de ${format(total)} ${{ player: "jogadores", staff: "funcionários", club: "clubes" }[entity]} ${matching === 1 ? "atende" : "atendem"} às condições.`,
+    tableLabel: "Alterações que o modelo faria",
+    leftLabel: "O que o modelo não altera",
+    undo: "Desfazer este modelo",
+    undoTitle: "Grava de volta no jogo tudo o que este modelo alterou",
   },
 
   shaping: {

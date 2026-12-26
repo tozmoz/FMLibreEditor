@@ -13,17 +13,17 @@ export async function run({ app, report, probe }) {
   const sample = page.rows;
   const before = sample.map((player) => probe.get("player", player.uid, ["attribute.crossing"])["attribute.crossing"]);
   const preview = await app.must("plan_mass_edit", {
-    entity: "player",
     query: "",
     filters: { playerFilter: { clubUid: club.uid } },
-    operations: [{ field: "attribute.crossing", operation: { op: "add", amount: 3 } }],
+    // A point as the game shows it is five of those it keeps.
+    template: { entity: "player", steps: [{ field: "attribute.crossing", add: 1 }] },
   });
-  report.check(`plans +3 crossing for ${club.name}'s players`, preview.targets === page.total && preview.changes > 0,
+  report.check(`plans +1 crossing for ${club.name}'s players`, preview.targets === page.total && preview.changes > 0,
     `${preview.targets} players, ${preview.changes} changes, ${preview.unchanged} unchanged`);
   const applied = await app.must("apply_mass_edit", { id: preview.id });
   report.check("applies it", applied.applied === preview.changes && applied.failed.length === 0, JSON.stringify(applied.failed.slice(0, 3)));
   const after = sample.map((player) => probe.get("player", player.uid, ["attribute.crossing"])["attribute.crossing"]);
-  report.check("the probe reads the new values", after.every((value, i) => value === Math.min(100, before[i] + 3)),
+  report.check("the probe reads the new values", after.every((value, i) => value === Math.min(100, before[i] + 5)),
     `${before.join(", ")} → ${after.join(", ")}`);
   const undone = await app.must("undo_batch", { batch: applied.batch });
   report.check("undoes the batch", undone.undone === applied.applied && undone.failed.length === 0, JSON.stringify(undone.failed.slice(0, 3)));
@@ -128,12 +128,11 @@ async function clubStaff(app, report, probe, club) {
   const read = () => sample.map((member) => probe.get("staff", member.uid, [FIELD])[FIELD]);
   const before = read();
   const preview = await app.must("plan_mass_edit", {
-    entity: "staff",
     query: "",
     filters: { staffFilter: { clubUid: club.uid } },
-    operations: [{ field: FIELD, operation: { op: "add", amount: 5 } }],
+    template: { entity: "staff", steps: [{ field: FIELD, add: 1 }] },
   });
-  report.check(`plans +5 tactical for ${club.name}'s whole staff, as its Staff tab lists them`,
+  report.check(`plans +1 tactical for ${club.name}'s whole staff, as its Staff tab lists them`,
     rows.length > 0 && preview.targets === rows.length && preview.changes > 0,
     `${preview.targets} staff planned, ${rows.length} in the tab, ${preview.changes} changes`);
   const applied = await app.must("apply_mass_edit", { id: preview.id });

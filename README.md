@@ -56,8 +56,8 @@ signed: [Code signing policy](#code-signing-policy).
   many foreign players a squad may register.
 - **Follow your club:** the app opens on the club you manage and who needs a look there, and
   a profile's Development tab draws how a player has changed over time.
-- **Mass edit, undo and export:** change many at once with a preview, undo any change, and
-  write the lists to CSV or JSON.
+- **Mass edit, undo and export:** change many at once with a preview, keep your own sets of
+  changes as templates to reuse and share, undo any change, and write the lists to CSV or JSON.
 - **Care with your save:** it checks how it reads the game before it writes, stays read-only
   on a version of FM27 it has not been checked with yet, and changes nothing after the game
   loads another save until you reload the data.

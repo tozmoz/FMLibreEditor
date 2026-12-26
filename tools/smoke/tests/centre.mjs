@@ -14,6 +14,9 @@ const WINDOW_TEMPLATE = "Smoke window template";
 const STAFF_TEMPLATE = "Smoke staff template";
 const MARK = "Smoke mark";
 
+/** What the step of a template sets, as the game stores it: as the game shows it, a fifth of that, where it says the same. */
+const storedBy = (step) => step?.stored ?? (step?.set ?? NaN) * 5;
+
 /** A value five stored points from `now`, within what an attribute holds. */
 const moved = (now) => (now + 5 <= 100 ? now + 5 : now - 5);
 
@@ -78,19 +81,22 @@ export async function run({ app, report, probe }) {
   const templates = await app.must("save_template", { name: TEMPLATE, ids: [first.id, second.id, third.id] });
   const template = templates.find((t) => t.name === TEMPLATE);
   report.check("the three changes make a template of their values",
-    template?.entity === "player" && template.values.length === 3 && FIELDS.every((field) => template.values.find((v) => v.field === field)?.value === moved(before[field])),
-    JSON.stringify(template?.values));
+    template?.entity === "player" && template.steps.length === 3 && FIELDS.every((field) => storedBy(template.steps.find((step) => step.field === field)) === moved(before[field])),
+    JSON.stringify(template?.steps));
   const plan = await app.must("plan_template", { name: TEMPLATE, uid: mate.uid });
-  report.check("the template's plan for a team-mate has what he holds now and what he would get",
-    plan.rows.length === 3 && plan.rows.every((row) => row.error == null && row.old === mateBefore[row.field] && row.new === moved(before[row.field])),
-    JSON.stringify(plan.rows));
   const differing = FIELDS.filter((field) => mateBefore[field] !== moved(before[field]));
-  const applied = await app.must("apply_template", { name: TEMPLATE, uid: mate.uid });
+  report.check("the template's plan for a team-mate has what he holds now and what he would get",
+    plan.name === mate.name && plan.rows.length === differing.length && plan.changes === differing.length &&
+      plan.rows.every((row) => row.old === mateBefore[row.field] && row.new === moved(before[row.field])),
+    JSON.stringify(plan.rows));
+  const applied = await app.must("apply_template", { id: plan.id });
   const mateNow = probe.get("player", mate.uid, FIELDS);
+  const written = (await log()).filter((change) => change.batch === applied.batch);
   report.check("the template writes its values to him, each as a change",
-    applied.failed.length === 0 && applied.applied.length === differing.length && FIELDS.every((field) => mateNow[field] === moved(before[field])),
-    `${applied.applied.length} written, ${applied.failed.length} refused`);
-  const several = await app.must("undo_changes", { ids: applied.applied.map((change) => change.id) });
+    applied.failed.length === 0 && applied.applied === differing.length && written.length === differing.length &&
+      FIELDS.every((field) => mateNow[field] === moved(before[field])),
+    `${applied.applied} written, ${applied.failed.length} refused`);
+  const several = await app.must("undo_changes", { ids: written.map((change) => change.id) });
   const mateBack = probe.get("player", mate.uid, FIELDS);
   report.check("several changes are undone at once", several.undone === differing.length && several.failed.length === 0 && FIELDS.every((field) => mateBack[field] === mateBefore[field]),
     `${several.undone} undone`);
@@ -113,8 +119,8 @@ export async function run({ app, report, probe }) {
   const listed = await app.must("templates", { entity: "player" });
   const fromWindow = listed.find((t) => t.name === WINDOW_TEMPLATE);
   report.check("Save as template in the Changes tab saves the picked change as a template",
-    fromWindow?.entity === "player" && fromWindow.values.length === 1 && FIELDS.includes(fromWindow.values[0].field) && saidSaved.includes(WINDOW_TEMPLATE),
-    JSON.stringify({ said: saidSaved, values: fromWindow?.values }));
+    fromWindow?.entity === "player" && fromWindow.steps.length === 1 && FIELDS.includes(fromWindow.steps[0].field) && saidSaved.includes(WINDOW_TEMPLATE),
+    JSON.stringify({ said: saidSaved, steps: fromWindow?.steps }));
   await app.click(`document.querySelector(".changes .toolbar .template-button + button")`, "Clear");
   const leftAfter = await app.must("delete_template", { name: WINDOW_TEMPLATE });
   report.check("the window's template is deleted", !leftAfter.some((t) => t.name === WINDOW_TEMPLATE));
@@ -173,11 +179,12 @@ async function staffTemplate({ app, report, probe }) {
     const templates = await app.must("save_template", { name: STAFF_TEMPLATE, ids: mine.map((c) => c.id) });
     const template = templates.find((t) => t.name === STAFF_TEMPLATE);
     report.check("a mass edit of a member of staff makes a template for staff",
-      template?.entity === "staff" && template.values.length === mine.length && template.values.every((v) => keys.includes(v.field)),
-      `${template?.values.length} values of ${mine.length} changes`);
+      template?.entity === "staff" && template.steps.length === mine.length && template.steps.every((step) => keys.includes(step.field)),
+      `${template?.steps.length} values of ${mine.length} changes`);
     const plan = await app.must("plan_template", { name: STAFF_TEMPLATE, uid: colleague.uid });
     report.check("its plan for a colleague has what he holds now",
-      plan.rows.length === mine.length && plan.rows.every((row) => row.error == null && row.old === colleagueBefore[row.field]),
+      plan.rows.length + plan.kept.length === mine.length && plan.rows.every((row) => row.old === colleagueBefore[row.field]) &&
+        plan.kept.every((kept) => kept.value === colleagueBefore[kept.field]),
       JSON.stringify(plan.rows.slice(0, 3)));
 
     // In the window: the colleague's profile offers the template, and its dialog lists the values. Nothing is applied.
@@ -196,17 +203,17 @@ async function staffTemplate({ app, report, probe }) {
     await app.waitFor(item, "the template in the menu");
     const heading = await app.js(`document.querySelector('[role="menu"] .squad-menu-section')?.textContent`);
     await app.click(item, "the template");
-    await app.waitFor(`document.querySelector(".template-dialog .template-changes tbody tr")`, "the template's values", 15000);
+    await app.waitFor(`document.querySelector(".recipe-dialog .mass-summary")?.textContent`, "the template's preview", 15000);
     const dialog = await app.js(`({
-      title: document.querySelector(".template-dialog h2").textContent,
-      rows: document.querySelectorAll(".template-dialog .template-changes tbody tr").length,
-      apply: !!document.querySelector(".template-dialog .mass-apply"),
+      title: document.querySelector(".recipe-dialog h2").textContent,
+      rows: document.querySelectorAll(".recipe-dialog .mass-changes tbody tr").length,
+      apply: !!document.querySelector(".recipe-dialog .mass-apply"),
     })`);
     report.check("his profile lists the template under Templates, and its dialog has the values",
-      heading === "Templates" && dialog.title === STAFF_TEMPLATE && dialog.rows === mine.length && dialog.apply, JSON.stringify({ heading, ...dialog }));
+      heading === "Templates" && dialog.title === STAFF_TEMPLATE && dialog.rows === plan.changes && dialog.apply, JSON.stringify({ heading, ...dialog }));
     await app.shot("centre-template");
-    await app.click(`document.querySelector(".template-dialog .mass-close")`, "Cancel");
-    await app.waitFor(`!document.querySelector(".template-dialog")`, "the dialog to close");
+    await app.click(`document.querySelector(".recipe-dialog .mass-close")`, "Close");
+    await app.waitFor(`!document.querySelector(".recipe-dialog")`, "the dialog to close");
     await app.setInput(search, "");
   } finally {
     await app.invoke("delete_template", { name: STAFF_TEMPLATE });

@@ -1911,25 +1911,6 @@ export interface ApplyReport {
   failed: FailedEdit[];
 }
 
-/** What a mass edit does to a field. Values are as stored, like every edit's. */
-export type MassOperationKind =
-  | { op: "set"; value: number }
-  /** May be negative; the result stays within the field's range. */
-  | { op: "add"; amount: number }
-  /** Multiplies by percent / 100, rounded; the result stays within the field's range. */
-  | { op: "scale"; percent: number }
-  /**
-   * Moves a date by whole years (back, for a negative count), keeping its day: 29 February is 28 February in a year
-   * without one. Only for dates; a date it would take out of the field's range is left as it is.
-   */
-  | { op: "addYears"; years: number };
-
-/** One field of a mass edit and what to do with it. Dates can only be set or moved by years. */
-export interface MassOperation {
-  field: string;
-  operation: MassOperationKind;
-}
-
 /** The filter of the list a mass edit applies to; only the one for its entity is used. */
 export interface MassFilters {
   playerFilter?: PlayerFilter;
@@ -1963,12 +1944,20 @@ export interface MassPreview {
   id: number;
   /** How many players, staff or clubs the search and filter selected. */
   targets: number;
-  /** How many of them already have the values the edit would give them. */
+  /** How many of them meet the template's conditions: all of them, without one. */
+  matching: number;
+  /** How many of those already are as the edit would make them. */
   unchanged: number;
-  /** How many values would change, in all. */
+  /** How many changes it makes, in all: values, players healed and players kept from retiring. */
   changes: number;
   /** The first 500 changes. */
   rows: PlannedChange[];
+  /** How many players it heals, and the first of them. */
+  healCount: number;
+  heals: { uid: number; name: string; injuries: number }[];
+  /** How many players it keeps from retiring, and the first of them, with the day the game had planned. */
+  keepPlayingCount: number;
+  keepsPlaying: { uid: number; name: string; retires: FmDate | null }[];
   /** How many values are left alone, in all. */
   skippedCount: number;
   /** The first 500 of them. */
@@ -1999,47 +1988,68 @@ export interface TypicalShape extends TypicalPlayer {
   roles: RoleShape[];
 }
 
-/** A recipe there is, from `recipes`: a named set of edits to one player or one club (see `RecipeMenu`). */
-export interface RecipeInfo {
-  /** What its name and its note are filed under: "wonderkid", "richClub". */
-  key: string;
-  entity: "player" | "club";
-  /** The oldest player it is for; null when age does not matter to it. */
-  oldest: number | null;
+/**
+ * What a step of a template does to a value. All numbers are as the game shows them (an attribute from 1 to 20, money
+ * in pounds, a day as 20340630), except `stored`: a value kept from a change, on the finer scale of an attribute.
+ */
+export type TemplateChange =
+  | { set: number }
+  | { stored: number }
+  | { add: number }
+  | { percent: number }
+  | { atLeast: number }
+  | { atMost: number }
+  /** At least the value beside the first age the player is not older than; the last one's past the list. */
+  | { atLeastByAge: [number, number][] }
+  | { addYears: number }
+  /** A date made to run until this many years after the game's date at least. */
+  | { yearsAhead: number };
+
+/** A step on one of the game's own lists, a player's: healing him, and keeping him from retiring. */
+export type TemplateListStep = "heal" | "keepPlaying";
+
+/** A step that changes a field, or every attribute of a group, for those it is for (everyone, without `for`). */
+export type TemplateFieldStep = ({ field: string } | { group: string }) & {
+  for?: "goalkeepers" | "outfield";
+} & TemplateChange;
+
+export type TemplateStep = TemplateFieldStep | { do: TemplateListStep };
+
+/** A value someone must have for a template to be for him: `field` is "age" or a field's key. */
+export interface TemplateCondition {
+  field: string;
+  atLeast?: number;
+  atMost?: number;
 }
 
 /**
- * A template the user made from changes picked in the Changes view, from `templates`: values of fields of one kind of
- * thing, as stored, to write to another player, member of staff or club (see `RecipeMenu`).
+ * A named set of changes to one kind of thing, from `templates`: the user's own, to apply to one (see `RecipeMenu`) or
+ * to many (see `MassEditDialog`). The recipes the app comes with are templates too, without a name.
  */
 export interface Template {
   name: string;
   entity: EditEntity;
-  values: { field: string; value: number }[];
+  /** Whom it is for: those who meet every one of these; everyone, without one. */
+  only?: TemplateCondition[];
+  /** Leaves a value alone where a step would make it worse. */
+  keepBetter?: boolean;
+  steps: TemplateStep[];
 }
 
-/** One value of a template's plan: what the field holds now (null when it cannot be read) and what it would get. */
-export interface TemplateRow {
-  field: string;
-  old: number | null;
-  new: number;
-  /** Why it would not be written; it is then left alone. */
-  error?: Failure;
+/** A recipe there is, from `recipes`. */
+export interface RecipeInfo {
+  /** What its name and its note are filed under: "wonderkid", "richClub". */
+  key: string;
+  template: Template;
 }
 
-/** From `plan_template`: what writing a template to one player, member of staff or club would do. Nothing is written yet. */
-export interface TemplatePlan {
-  name: string;
-  rows: TemplateRow[];
-}
-
-/** A value a recipe leaves as it is because it is as good already, or better; as stored. */
+/** A value a template leaves as it is because it is as good already, or better; as stored. */
 export interface KeptValue {
   field: string;
   value: number;
 }
 
-/** A step on the game's own lists that a recipe leaves out, and why, as a `Failure` says it. */
+/** A step on the game's own lists that a template leaves out, and why, as a `Failure` says it. */
 export interface LeftOutStep {
   step: "heal" | "keepPlaying";
   reason: string;
@@ -2047,19 +2057,23 @@ export interface LeftOutStep {
   params: Record<string, string>;
 }
 
-/** From `plan_recipe`: what applying the recipe would do to one player or club. Nothing is written yet. */
-export interface RecipePreview {
-  /** Pass to `apply_recipe` to write exactly these changes. */
+/**
+ * From `plan_recipe` and `plan_template`: what applying it would do to one player, member of staff or club. Nothing is
+ * written yet. For someone who does not meet its conditions, only which.
+ */
+export interface TemplatePreview {
+  /** Pass to `apply_template` to write exactly these changes. */
   id: number;
-  recipe: string;
-  entity: "player" | "club";
+  entity: EditEntity;
   uid: number;
   name: string;
+  /** The conditions he does not meet, each with his value as the game shows it (null where he has none). */
+  unmet: (TemplateCondition & { value: number | null })[];
   /** How many changes Apply logs: one for each value, and one for each step on the game's lists. */
   changes: number;
   /** The values that change. */
   rows: PlannedChange[];
-  /** The values that stay, as good already as the recipe would make them. */
+  /** The values that stay, as good already as the template would make them. */
   kept: KeptValue[];
   /** The values left alone, and why. */
   skipped: SkippedField[];

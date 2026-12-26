@@ -38,6 +38,7 @@ import {
 } from "./editing";
 import { describeError, formatDate, formatNumber } from "./format";
 import { FreezeRulesButton } from "./FreezeRulesDialog";
+import { MassEditDialog } from "./MassEditDialog";
 import { TacticsDialog } from "./TacticsDialog";
 import { intlLocale } from "./i18n";
 import { InfoTip } from "./InfoTip";
@@ -54,6 +55,7 @@ import {
   squadText as text,
   swapNote,
   teamLabel,
+  templateText,
 } from "./labels";
 import { undoFailureLines } from "./massDraft";
 import { percentText } from "./MedicalGroup";
@@ -79,7 +81,7 @@ import type {
   SquadSort,
   TeamAction,
 } from "./types";
-import { EditorContext, ProfileSlotContext, type LeaveGuard } from "./useProfileEditing";
+import { askToLeave, EditorContext, ProfileSlotContext, type LeaveGuard } from "./useProfileEditing";
 
 /**
  * The club's teams with their players, read again whenever `version` changes: the game data was read or written. Like
@@ -293,6 +295,14 @@ export interface OverviewTools {
   onList: (list: ListedPlayers | null) => void;
 }
 
+/** How a team is named in a sentence: a linked team by its own club, the first team by the club alone. */
+function massTeamName(club: string, team: ClubTeam): string {
+  if (team.linkedClub) {
+    return teamLabel(team);
+  }
+  return team.index === 0 ? club : `${club} ${teamLabel(team)}`;
+}
+
 /** The squad of the club `clubUid`: a switch between its teams, the team's summary and actions, and its table. */
 export function SquadTab(props: SquadTabProps) {
   const { clubUid, clubName, version, panel, label, overview, tools, extraView, onHold } = props;
@@ -312,6 +322,9 @@ export function SquadTab(props: SquadTabProps) {
   // The team the Set tactics dialog is up for.
   const [tacticsTeam, setTacticsTeam] = useState<ClubTeam | null>(null);
   const wasTactics = useRef(false);
+  // The team the Mass edit dialog is up for.
+  const [massTeam, setMassTeam] = useState<ClubTeam | null>(null);
+  const wasMass = useRef(false);
   // The team that is shown, by its place among those the squad shows: the club's own, then its linked teams.
   const [teamSlot, setTeamSlot] = useState(0);
   const [extraSelected, setExtraSelected] = useState(false);
@@ -415,6 +428,14 @@ export function SquadTab(props: SquadTabProps) {
     }
     wasTactics.current = tacticsTeam !== null;
   }, [tacticsTeam]);
+
+  // The Mass edit dialog is opened from More actions alone.
+  useEffect(() => {
+    if (wasMass.current && massTeam === null) {
+      moreButton.current?.focus();
+    }
+    wasMass.current = massTeam !== null;
+  }, [massTeam]);
 
   // A write can take the button that had focus out of play: Heal all once nobody is injured, Undo once it is done.
   // Focus then goes to the line under the buttons, so that someone using the keyboard stays in the tab.
@@ -668,6 +689,7 @@ export function SquadTab(props: SquadTabProps) {
               onDestroy={() => setDestroying(team)}
               buttonsRef={actionButtons}
               onBatchTraits={() => setBatchTraitsOpen(true)}
+              onMassEdit={() => askToLeave(() => setMassTeam(team))}
               moreRef={moreButton}
             />
             {/* What the actions cover, for whoever asks: not a line that is always there. */}
@@ -782,6 +804,20 @@ export function SquadTab(props: SquadTabProps) {
           onClose={() => setTacticsTeam(null)}
         />
       )}
+      {massTeam && (
+        <MassEditDialog
+          entity="player"
+          scope={{
+            query: "",
+            filters: {},
+            total: massTeam.players.length,
+            shown: massTeam.players.length,
+            picked: massTeam.players.map((player) => player.uid),
+            team: massTeamName(clubName, massTeam),
+          }}
+          onClose={() => setMassTeam(null)}
+        />
+      )}
       {destroying && (
         <DestroyDialog
           club={clubName}
@@ -885,6 +921,8 @@ interface TeamActionsProps {
   buttonsRef: RefObject<Map<TeamButton, HTMLButtonElement>>;
   /** Opens the batch traits dialog for the shown team. */
   onBatchTraits: () => void;
+  /** Opens the Mass edit dialog for the shown team's players. */
+  onMassEdit: () => void;
   /**
    * The More actions button, which takes focus back once a dialog one of its items opened is closed: Set tactics, Batch
    * traits or Destroy's question where they are not buttons, and Choose buttons.
@@ -912,6 +950,7 @@ function TeamActions({
   onDestroy,
   buttonsRef,
   onBatchTraits,
+  onMassEdit,
   moreRef,
 }: TeamActionsProps) {
   const { readOnlyNote } = useContext(EditorContext);
@@ -960,11 +999,19 @@ function TeamActions({
   ];
   const buttons = actions.filter((item) => chosen.includes(item.action));
   const destroy = buttons.find((item) => item.action === "destroy");
-  const menu: MenuAction<TeamButton | "chooseButtons">[] = [
+  const kept = actions.filter((item) => !chosen.includes(item.action));
+  const menu: MenuAction<TeamButton | "massEdit" | "chooseButtons">[] = [
+    ...kept.filter((item) => item.action !== "destroy"),
+    // Mass edit is in the menu alone: the last of those that open a dialog.
+    {
+      action: "massEdit",
+      label: massEditText.button + "…",
+      title: hover(templateText.teamMassTitle, empty ? text.empty : null),
+      waiting: !editable || empty,
+      dialog: true,
+    },
     // Destroy is the menu's last action, in red and under a rule of its own.
-    ...actions
-      .filter((item) => !chosen.includes(item.action))
-      .map((item) => (item.action === "destroy" ? { ...item, danger: true, rule: true } : item)),
+    ...kept.filter((item) => item.action === "destroy").map((item) => ({ ...item, danger: true, rule: true })),
     {
       action: "chooseButtons",
       label: text.chooseButtons,
@@ -974,8 +1021,11 @@ function TeamActions({
       rule: true,
     },
   ];
-  const pick = (action: TeamButton | "chooseButtons") => {
+  const pick = (action: TeamButton | "massEdit" | "chooseButtons") => {
     switch (action) {
+      case "massEdit":
+        onMassEdit();
+        break;
       case "setTactics":
         onTactics();
         break;

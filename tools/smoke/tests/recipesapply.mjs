@@ -25,7 +25,7 @@ async function roundTrip({ app, report, probe }, recipe, entity, subject) {
   }
 
   const logBefore = (await app.must("change_log")).length;
-  const done = await app.must("apply_recipe", { id: preview.id });
+  const done = await app.must("apply_template", { id: preview.id });
   report.check(
     `${recipe}: Apply writes every change of the preview`,
     done.applied === preview.changes && done.failed.length === 0,
@@ -63,7 +63,7 @@ async function roundTrip({ app, report, probe }, recipe, entity, subject) {
   );
   const again = await app.must("plan_recipe", { recipe, uid });
   report.check(`${recipe}: a second preview has nothing left to write`, again.changes === 0, `${again.changes} changes`);
-  const twice = await app.invoke("apply_recipe", { id: preview.id });
+  const twice = await app.invoke("apply_template", { id: preview.id });
   report.check(
     `${recipe}: the preview that was applied cannot be applied again`,
     !twice.ok && twice.error.code === "recipe.outOfDate",

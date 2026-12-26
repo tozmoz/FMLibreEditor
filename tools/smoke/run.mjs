@@ -53,6 +53,7 @@ import * as stadium from "./tests/stadium.mjs";
 import * as staff from "./tests/staff.mjs";
 import * as staffnames from "./tests/staffnames.mjs";
 import * as tactics from "./tests/tactics.mjs";
+import * as templates from "./tests/templates.mjs";
 import * as ties from "./tests/ties.mjs";
 import * as timing from "./tests/timing.mjs";
 import * as unknown from "./tests/unknown.mjs";
@@ -64,7 +65,7 @@ import * as whatsnew from "./tests/whatsnew.mjs";
 const TESTS = [
   connect, home, dialog, palette, favourites, scouting, planner, prospects, watch, clubs, nationals, prizes, rules, recipes, shape, whatsnew, progress,
   ability, substitutes, timing,
-  edit, history, mass, changes, centre,
+  edit, history, mass, templates, changes, centre,
   contract, move, arrange, lend, sign, medical, recipesapply, loan, stadium, names, staffnames, unsackable, ties,
   staff, release, moveall, tactics, best, destroy, freeze, freezer, boost, development, career, unknown,
 ];

@@ -1,6 +1,6 @@
 // Recipes, as far as they only read: the ready-made sets of changes the app offers, each one's preview for a witness
 // picked from the save, and the interface up to Apply. A young player of one of the best known clubs as a wonderkid
-// (and an older one refused), an injured player as injury-proof (or one who is not, with healing named as left out),
+// (and an older one it is not for), an injured player as injury-proof (or one who is not, with healing named as left out),
 // a player the game plans to retire for a long career (or one it does not), and the best known club no human manages
 // as rich and with the best facilities. For each preview: its old values are the ones the game holds, no value is
 // made worse, what it says stays is what the game holds, and its count is its values and its steps. Then the Recipes
@@ -21,6 +21,9 @@ export const RECIPES = [
   ["richClub", "club", null],
   ["topFacilities", "club", null],
 ];
+
+/** The oldest player `template` is for; null for one that does not go by his age. */
+const oldest = (template) => template.only?.find((condition) => condition.field === "age")?.atMost ?? null;
 
 /** The fields where a lower value is the better one. */
 const LOWER_IS_BETTER = new Set(["attribute.injury_proneness"]);
@@ -81,7 +84,7 @@ export async function previewOf({ app, report }, recipe, entity, subject) {
   const steps = Number(preview.heals != null) + Number(preview.keepsPlaying != null);
   report.check(
     `${recipe}: the preview for ${subject.name} starts from the values the game holds, and makes none worse`,
-    preview.recipe === recipe && preview.uid === uid && stale.length === 0 && worse.length === 0 &&
+    preview.entity === entity && preview.uid === uid && preview.unmet.length === 0 && stale.length === 0 && worse.length === 0 &&
       preview.changes === preview.rows.length + steps,
     `${preview.changes} changes, ${preview.kept.length} as good already, ${preview.skipped.length} left alone, ` +
       `${preview.left.length} steps left out` +
@@ -109,7 +112,7 @@ export async function run({ app, report, probe }) {
   const offered = await app.must("recipes");
   report.check(
     "the app offers the five recipes, three for a player and two for a club",
-    JSON.stringify(offered.map((recipe) => [recipe.key, recipe.entity, recipe.oldest])) === JSON.stringify(RECIPES),
+    JSON.stringify(offered.map(({ key, template }) => [key, template.entity, oldest(template)])) === JSON.stringify(RECIPES),
     offered.map((recipe) => recipe.key).join(", "),
   );
 
@@ -153,19 +156,18 @@ export async function run({ app, report, probe }) {
   if (!injured) report.note("no injured player among the best players of the best known clubs: healing was not previewed");
   if (!retiring) report.note("the game plans no player's retirement on this save: keeping one from it was not previewed");
 
-  // What is refused: a wonderkid older than 21, a recipe that does not exist, a club's recipe for no club.
+  // Not for him: a wonderkid older than 21. Refused: a recipe that does not exist, a club's recipe for no club.
   if (old) {
-    const refused = await app.invoke("plan_recipe", { recipe: "wonderkid", uid: old.uid });
+    const { unmet, changes } = await app.must("plan_recipe", { recipe: "wonderkid", uid: old.uid });
     report.check(
-      "wonderkid: refused for an older player, saying how old he is",
-      !refused.ok && refused.error.code === "recipe.tooOld" && refused.error.params.age === String(old.age) &&
-        refused.error.params.oldest === "21",
-      `${old.name} (${old.age}): ${JSON.stringify(refused.error ?? refused.value)}`,
+      "wonderkid: nothing for an older player, saying how old he is",
+      changes === 0 && unmet.length === 1 && unmet[0].field === "age" && unmet[0].atMost === 21 && unmet[0].value === old.age,
+      `${old.name} (${old.age}): ${JSON.stringify(unmet)}, ${changes} changes`,
     );
   }
   const noClub = await app.invoke("plan_recipe", { recipe: "richClub", uid: 4294967295 });
   const unknown = await app.invoke("plan_recipe", { recipe: "nothing", uid: club.uid });
-  const stale = await app.invoke("apply_recipe", { id: 4294967295 });
+  const stale = await app.invoke("apply_template", { id: 4294967295 });
   report.check(
     "a recipe that does not exist, a club's for no club, and a preview that is not the last one are refused",
     !noClub.ok && !unknown.ok && unknown.error.code === "recipe.unknown" && !stale.ok && stale.error.code === "recipe.outOfDate",
@@ -220,9 +222,9 @@ export async function run({ app, report, probe }) {
   })()`);
   const tooOld = player.age == null || player.age > 21;
   report.check(
-    "its menu lists the player's three recipes and two dialogs, the wonderkid dimmed and saying why for a player older than 21",
-    JSON.stringify(items.map(([label]) => label)) === JSON.stringify(["Make a wonderkid", "Injury-proof", "Extend his career", "Copy from players…", "Build a player…"]) &&
-      (items[0][1] === "true") === tooOld && /21 or younger/.test(note.text),
+    "its menu lists the player's three recipes, two dialogs and the templates', the wonderkid dimmed and saying why for a player older than 21",
+    JSON.stringify(items.map(([label]) => label)) === JSON.stringify(["Make a wonderkid", "Injury-proof", "Extend his career", "Copy from players…", "Build a player…", "Edit templates…"]) &&
+      (items[0][1] === "true") === tooOld && (tooOld ? /^Age at most 21$/ : /21 or younger/).test(note.text),
     JSON.stringify(items),
   );
   report.check(
@@ -291,8 +293,8 @@ export async function run({ app, report, probe }) {
   await app.waitFor(`${MENU}.length > 0`, "the club's Recipes menu");
   const clubItems = await app.js(`${MENU}.map((i) => i.textContent)`);
   report.check(
-    "its menu lists the club's two recipes",
-    JSON.stringify(clubItems) === JSON.stringify(["Make the club rich", "Top facilities"]),
+    "its menu lists the club's two recipes and the templates' dialog",
+    JSON.stringify(clubItems) === JSON.stringify(["Make the club rich", "Top facilities", "Edit templates…"]),
     clubItems.join(" | "),
   );
   await app.click(menuItem("Make the club rich"), "Make the club rich");
