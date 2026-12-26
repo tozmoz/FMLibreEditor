@@ -107,7 +107,8 @@ struct Taken {
 }
 
 /// The manager's two lists, as read.
-struct Planned {
+#[derive(Debug)]
+pub(crate) struct Planned {
     /// The list of pointers; `None` when it is empty and has no block.
     list: Option<PointerList>,
     entries: Vec<u64>,
@@ -157,11 +158,20 @@ impl Session {
     /// Works out keeping `player` from retiring: his planned retirement taken out of the manager's lists, and the
     /// trait "Will play football as long as possible" in place of "Will retire at top". Nothing is written.
     pub fn plan_keep_playing(&self, player: &PlayerSummary) -> Result<RetirementPlan, MoveError> {
-        let planned = self.planned()?.ok_or(MoveError::NoRetirements)?;
+        self.plan_keep_playing_in(&self.planned()?.ok_or(MoveError::NoRetirements)?, player)
+    }
+
+    /// Like [`Session::plan_keep_playing`], with the manager's lists read already: for many players in a row. Writing one
+    /// of the plans changes the lists, so the next has to be worked out again then.
+    pub(crate) fn plan_keep_playing_in(
+        &self,
+        planned: &Planned,
+        player: &PlayerSummary,
+    ) -> Result<RetirementPlan, MoveError> {
         let person = self.person_id(player)?;
         let mut patches = Patches::default();
         let mut taken = Taken { person, entry: None, next: None, traits: (0, 0, 0) };
-        let date = self.take_out(&planned, &mut taken, &mut patches)?;
+        let date = self.take_out(planned, &mut taken, &mut patches)?;
         // The two traits share the mask's seventh byte.
         let p = &self.layout.player;
         let byte = player.address + p.at(p.traits, player.shift) + u64::from(RETIRE_AT_TOP / 8);
@@ -327,7 +337,7 @@ impl Session {
 
     /// The manager's lists, checked: as many entries in the index as in the list. `None` when the manager cannot be
     /// found.
-    fn planned(&self) -> Result<Option<Planned>, MoveError> {
+    pub(crate) fn planned(&self) -> Result<Option<Planned>, MoveError> {
         let Some(manager) = self.retirement_manager() else {
             return Ok(None);
         };

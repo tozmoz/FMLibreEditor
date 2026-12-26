@@ -6,6 +6,7 @@ mod freezer;
 mod planner;
 mod self_update;
 mod shaping;
+mod templates;
 mod watching;
 
 use std::cell::OnceCell;
@@ -28,13 +29,13 @@ use fmlibre_core::{
     NameChange, NameKind, Nation, NationalIndex, NationalSide, NationalTeamSummary, NationalUnavailable, NewContract,
     NewStaffContract, Operation, Paid, People, PersonNames, Picture, Planned, PlayerDetails, PlayerIndex,
     PlayerListFilter, PlayerOrder, PlayerSummary, PrizeAmount, PrizeChange, PrizeError, PrizeMoney, PrizeReadError,
-    PrizeUnavailable, Progress, RECIPES, ROLES, Recipe, RecipeError, RecipePlan, RelationSet, RetirementSet, Role,
-    RuleChange, RuleError, RuleReadError, RuleUnavailable, SCOUT_POSITIONS, SENIOR_KIND, SaveFile, ScoutError,
-    ScoutPosition, ScoutRequest, Scouted, SearchIndex, Season, Session, SessionError, Skipped, Sponsorship,
-    SponsorshipReadError, SponsorshipUnavailable, SquadMember, SquadReport, SquadRule, StadiumName, StadiumRename,
-    StaffChange, StaffDetails, StaffFilter, StaffIndex, StaffOrder, StaffPlan, StaffSummary, Subject, TacticsSet,
-    Target, Tie, TieTarget, Timeline, competition_prizes, diagnostics_report, fill_tie_names, find_game, logo_accent,
-    nations, secondary_nation_names, sort_players_by, sort_staff_by, timeline_values, trained_names,
+    PrizeUnavailable, Progress, ROLES, RelationSet, RetirementSet, Role, RuleChange, RuleError, RuleReadError,
+    RuleUnavailable, SCOUT_POSITIONS, SENIOR_KIND, SaveFile, ScoutError, ScoutPosition, ScoutRequest, Scouted,
+    SearchIndex, Season, Session, SessionError, Sponsorship, SponsorshipReadError, SponsorshipUnavailable, SquadMember,
+    SquadReport, SquadRule, StadiumName, StadiumRename, StaffChange, StaffDetails, StaffFilter, StaffIndex, StaffOrder,
+    StaffPlan, StaffSummary, TacticsSet, Target, TemplateError, Tie, TieTarget, Timeline, competition_prizes,
+    diagnostics_report, fill_tie_names, find_game, logo_accent, lower_is_better, nations, secondary_nation_names,
+    sort_players_by, sort_staff_by, timeline_values, trained_names,
 };
 use fmlibre_core::{ColumnValue, player_extra, staff_extra};
 use fmlibre_core::{
@@ -50,6 +51,7 @@ use crate::boost::{Boost, Seen, Settle};
 use crate::careers::{Career, Careers};
 use crate::development::{Pace, day_number};
 use crate::freezer::Rules;
+use crate::templates::{PendingMass, PendingTemplate, TEMPLATES_FILE};
 use crate::watching::{WATCH_FOLDER, WatchFile, watch_file_name};
 
 /// The environment variable that names the graphics folder to read packs from, instead of
@@ -74,89 +76,6 @@ const HISTORY_FOLDER: &str = "history";
 
 /// The folder in that folder that keeps the records of how each career's players develop (see `Records`).
 const TIMELINE_FOLDER: &str = "timeline";
-
-/// The file in the app's data folder that keeps the templates (see `Templates`).
-const TEMPLATES_FILE: &str = "templates.json";
-
-/// The most templates kept, the most values one holds, and the longest name one is given, in characters.
-const MOST_TEMPLATES: usize = 50;
-const MOST_TEMPLATE_VALUES: usize = 200;
-const LONGEST_TEMPLATE_NAME: usize = 50;
-
-/// A template: values of fields, kept from changes the user made, to write to another player, member of staff or
-/// club. It holds the values as the game stores them, by the fields' keys, so it is for any career. A step towards
-/// the edit packages of the roadmap, which write a career's changes to the same people in another save: both are a
-/// list of values shown before they are written.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct Template {
-    name: String,
-    entity: Entity,
-    values: Vec<FieldEdit>,
-}
-
-/// The templates, as `templates.json` keeps them, in the order they were saved.
-#[derive(Debug, Default, Serialize, Deserialize)]
-struct Templates {
-    #[serde(default)]
-    templates: Vec<Template>,
-}
-
-impl Templates {
-    /// What the file at `path` holds: nothing when there is none, or it cannot be read.
-    fn read(path: Option<&Path>) -> Self {
-        let read = path.and_then(|path| std::fs::read(path).ok());
-        read.and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default()
-    }
-
-    /// Writes it whole to `path`, through a file beside it.
-    fn write(&self, path: Option<&Path>) -> Result<(), Failure> {
-        let path = path.ok_or_else(|| Failure::new("template.files", "The app has no data folder."))?;
-        let failed = |err: std::io::Error| Failure::new("template.files", err.to_string());
-        if let Some(folder) = path.parent() {
-            std::fs::create_dir_all(folder).map_err(failed)?;
-        }
-        let part = path.with_extension("json.part");
-        let bytes = serde_json::to_vec_pretty(self).map_err(|err| Failure::new("template.files", err.to_string()))?;
-        std::fs::write(&part, bytes).map_err(failed)?;
-        std::fs::rename(&part, path).map_err(failed)
-    }
-
-    /// Keeps `template`, in place of the one that has its name already (case aside). Refused once `MOST_TEMPLATES`
-    /// are kept and the name is a new one.
-    fn keep(&mut self, template: Template) -> Result<(), Failure> {
-        let same = |kept: &Template| kept.name.to_lowercase() == template.name.to_lowercase();
-        match self.templates.iter().position(same) {
-            Some(place) => self.templates[place] = template,
-            None if self.templates.len() >= MOST_TEMPLATES => {
-                return Err(Failure::new("template.full", "No more templates can be kept: delete one first."));
-            }
-            None => self.templates.push(template),
-        }
-        Ok(())
-    }
-}
-
-/// What a template would write to someone, value by value, before it is written.
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct TemplatePlan {
-    name: String,
-    rows: Vec<TemplateRow>,
-}
-
-/// One value of a template for the one it is planned for: what the game holds now and what the template holds.
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct TemplateRow {
-    field: String,
-    /// What the game holds now; none where the field cannot be read for this one.
-    old: Option<i64>,
-    new: i64,
-    /// Why the value will not be written, when it will not: the field is not this one's, or may not be written.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    error: Option<Failure>,
-}
 
 /// The longest note a change is given, in characters.
 const LONGEST_NOTE: usize = 80;
@@ -194,8 +113,8 @@ struct Connection {
     watch: WatchFile,
     /// The mass edit last previewed, until it is applied or replaced.
     mass: Option<PendingMass>,
-    /// The recipe that was worked out and shown last, waiting to be applied as it was shown.
-    recipe: Option<PendingRecipe>,
+    /// The recipe or template last worked out for one and shown, until it is applied or replaced.
+    template: Option<PendingTemplate>,
     /// The next id for a mass-edit preview or batch.
     next_id: u32,
     frozen: Frozen,
@@ -273,14 +192,6 @@ impl ClubsSeen {
     fn unknown(begin: u64, loads: Option<u64>) -> Self {
         Self { begin, loads, lost: false, off: false, since: Instant::now(), same_save: None, checked: None }
     }
-}
-
-/// The attributes of a player that are at their best at 1, not at 20.
-const LOWER_IS_BETTER: [&str; 2] = ["attribute.injury_proneness", "attribute.dirtiness"];
-
-/// Whether the attribute `key` is at its best at 1, not at 20.
-fn lower_is_better(key: &str) -> bool {
-    LOWER_IS_BETTER.contains(&key)
 }
 
 /// The best value of the attribute `field`, as stored: 20, or 1 where lower is better.
@@ -1137,19 +1048,6 @@ fn hold_positions(
     }
 }
 
-/// A mass edit that was worked out and shown, waiting to be applied as it was shown.
-struct PendingMass {
-    id: u32,
-    entity: Entity,
-    planned: Vec<Planned>,
-}
-
-/// A recipe that was worked out and shown, waiting to be applied as it was shown.
-struct PendingRecipe {
-    id: u32,
-    plan: RecipePlan,
-}
-
 /// Whether a change of this tie can change the secondary nationalities or trainings the player filters match on.
 fn tie_changes_relations(tie: Tie) -> bool {
     matches!(tie, Tie::Nationality | Tie::TrainedInNation | Tie::TrainedAtClub)
@@ -1223,7 +1121,7 @@ impl Connection {
             records,
             watch,
             mass: None,
-            recipe: None,
+            template: None,
             next_id,
             frozen,
             save,
@@ -2692,31 +2590,6 @@ impl Connection {
         }
     }
 
-    /// The players, staff or clubs a search and its filter select, as edit targets with names.
-    fn select(&mut self, entity: Entity, query: &str, filters: Filters) -> Vec<(Target, String)> {
-        match entity {
-            Entity::Player => {
-                let mut filter = filters.player_filter.unwrap_or_default();
-                self.prepare_player_filter(&mut filter);
-                let hits = self.players.search(query).into_iter().filter(|p| filter.matches(p));
-                hits.map(|p| (p.target(), p.name.clone())).collect()
-            }
-            Entity::Staff => {
-                let filter = filters.staff_filter.unwrap_or_default();
-                let hits = self.staff.search(query).into_iter().filter(|s| filter.matches(s));
-                hits.map(|s| (s.target(), s.name.clone())).collect()
-            }
-            Entity::Club => {
-                let filter = filters.club_filter.unwrap_or_default();
-                let hits = self.clubs.search(query).into_iter().filter(|c| filter.matches(c));
-                hits.map(|c| (c.target(), c.name.clone())).collect()
-            }
-            // National teams have no mass edit: the reputation of one team at a time. Nor have competitions: their
-            // squad rules are changed one competition at a time (see `set_competition_rules`).
-            Entity::NationalTeam | Entity::Competition => Vec::new(),
-        }
-    }
-
     /// The id of the next change logged: one more than the last one's, as the log is in the order of its ids.
     fn next_log_id(&self) -> usize {
         self.log.last().map_or(1, |logged| logged.id + 1)
@@ -3822,78 +3695,6 @@ impl Connection {
         Ok(report)
     }
 
-    /// A template called `name` of the values the changes `ids` wrote: for each field the value of the newest of
-    /// them, in the order the fields were first changed. The changes are of one kind of thing (players, or staff, or
-    /// clubs), each a value written to a field the editor still writes, which is no pointer to an object of this
-    /// save. Refused otherwise, and without a name or a change.
-    fn template_of(&self, name: &str, ids: &[usize]) -> Result<Template, Failure> {
-        let name: String = name.trim().chars().filter(|c| !c.is_control()).take(LONGEST_TEMPLATE_NAME).collect();
-        let name = name.trim().to_owned();
-        if name.is_empty() {
-            return Err(Failure::new("template.name", "A template needs a name."));
-        }
-        let mut picked: Vec<&LoggedChange> = self.log.iter().filter(|logged| ids.contains(&logged.id)).collect();
-        picked.sort_by_key(|logged| logged.id);
-        let Some(entity) = picked.first().map(|logged| logged.change.entity) else {
-            return Err(Failure::new("template.empty", "Pick the changes the template is made of."));
-        };
-        let mut values: Vec<FieldEdit> = Vec::new();
-        for logged in picked {
-            let change = &logged.change;
-            let plain =
-                if logged.earlier { logged.recall.is_none() && logged.undo.is_none() } else { logged.undo.is_none() };
-            let field =
-                self.session.field(change.entity, &change.field).ok().filter(|field| field.kind != Kind::Pointer);
-            if change.entity != entity || !plain || field.is_none() {
-                let failure = Failure::new(
-                    "template.mixed",
-                    "A template takes values written to fields of one kind of thing: players, staff or clubs.",
-                );
-                return Err(failure.with("field", &change.field));
-            }
-            match values.iter_mut().find(|value| value.field == change.field) {
-                Some(value) => value.value = change.new,
-                None => values.push(FieldEdit { field: change.field.clone(), value: change.new }),
-            }
-        }
-        values.truncate(MOST_TEMPLATE_VALUES);
-        Ok(Template { name, entity, values })
-    }
-
-    /// What `template` would write to `uid`, value by value: what the game holds now, and why a value will not be
-    /// written when it will not. Writes nothing.
-    fn plan_template(&self, template: &Template, uid: u32) -> Result<TemplatePlan, Failure> {
-        let (target, _) = self.target(template.entity, uid)?;
-        let rows = template
-            .values
-            .iter()
-            .map(|value| {
-                let read = self.session.field(template.entity, &value.field).and_then(|field| {
-                    if let Some(lock) = self.session.field_lock(&field) {
-                        return Err(EditError::Locked { field: field.key.clone(), lock });
-                    }
-                    if !field.takes(value.value) {
-                        return Err(EditError::UnknownField { entity: template.entity, key: field.key.clone() });
-                    }
-                    let old = self.session.read_field(&target, &field)?;
-                    // A goalkeeper's squad status is not for an outfield player, nor the other way round.
-                    self.session.check_choice(&target, &field, value.value)?;
-                    Ok(old)
-                });
-                match read {
-                    Ok(old) => {
-                        TemplateRow { field: value.field.clone(), old: Some(old), new: value.value, error: None }
-                    }
-                    Err(err) => {
-                        let error = Some(self.with_names(err.into()));
-                        TemplateRow { field: value.field.clone(), old: None, new: value.value, error }
-                    }
-                }
-            })
-            .collect();
-        Ok(TemplatePlan { name: template.name.clone(), rows })
-    }
-
     /// Whether the change `logged`, undone, can be written again as it was: one that wrote a value to a field the
     /// editor still writes, that value being one the field takes. A move, a name, a tie and the like are made again
     /// where they were made.
@@ -4741,37 +4542,6 @@ struct Filters {
     club_filter: Option<ClubFilter>,
 }
 
-/// One field of a mass edit and what to do with it.
-#[derive(Deserialize)]
-struct MassOperation {
-    field: String,
-    operation: Operation,
-}
-
-/// Most players, staff or clubs one mass edit may change.
-const MASS_LIMIT: usize = 10_000;
-
-/// Most changes and skipped fields a preview lists; the counts cover all of them.
-const PREVIEW_ROWS: usize = 500;
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct MassPreview {
-    /// What `apply_mass_edit` takes to write exactly these changes.
-    id: u32,
-    /// How many players, staff or clubs the search and filters selected.
-    targets: usize,
-    /// How many of them already have the values the edit would give them.
-    unchanged: usize,
-    /// How many values would change, in all.
-    changes: usize,
-    /// The first changes.
-    rows: Vec<Planned>,
-    /// How many values are left alone, and the first of them with the reason.
-    skipped_count: usize,
-    skipped: Vec<Skipped>,
-}
-
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct MassReport {
@@ -5505,11 +5275,11 @@ coded_failures!(
     EditError,
     MoveError,
     PrizeError,
-    RecipeError,
     RuleError,
     ScoutError,
     SessionError,
     SubstitutionError,
+    TemplateError,
     fmlibre_mem::Error
 );
 
@@ -7292,77 +7062,6 @@ async fn apply_edits(
     .await?
 }
 
-/// The templates kept, those for `entity` when one is given.
-#[tauri::command(async)]
-fn templates(folders: State<'_, DataFolders>, entity: Option<Entity>) -> Vec<Template> {
-    let kept = Templates::read(folders.templates.as_deref()).templates;
-    kept.into_iter().filter(|template| entity.is_none_or(|entity| template.entity == entity)).collect()
-}
-
-/// Keeps the values the changes `ids` wrote as a template called `name` (see `Connection::template_of`); the
-/// templates as they are then.
-#[tauri::command(async)]
-fn save_template(
-    state: State<'_, AppState>,
-    folders: State<'_, DataFolders>,
-    name: String,
-    ids: Vec<usize>,
-) -> Result<Vec<Template>, Failure> {
-    let guard = state.lock()?;
-    let connection = guard.as_ref().ok_or_else(not_connected)?;
-    let template = connection.template_of(&name, &ids)?;
-    let mut kept = Templates::read(folders.templates.as_deref());
-    kept.keep(template)?;
-    kept.write(folders.templates.as_deref())?;
-    Ok(kept.templates)
-}
-
-/// Deletes the template called `name`; the templates as they are then.
-#[tauri::command(async)]
-fn delete_template(folders: State<'_, DataFolders>, name: String) -> Result<Vec<Template>, Failure> {
-    let mut kept = Templates::read(folders.templates.as_deref());
-    kept.templates.retain(|template| template.name != name);
-    kept.write(folders.templates.as_deref())?;
-    Ok(kept.templates)
-}
-
-/// What the template called `name` would write to the player, member of staff or club `uid`. Writes nothing.
-#[tauri::command(async)]
-fn plan_template(
-    state: State<'_, AppState>,
-    folders: State<'_, DataFolders>,
-    name: String,
-    uid: u32,
-) -> Result<TemplatePlan, Failure> {
-    let guard = state.lock()?;
-    let connection = guard.as_ref().ok_or_else(not_connected)?;
-    let template = kept_template(&folders, &name)?;
-    connection.plan_template(&template, uid)
-}
-
-/// Writes the template called `name` to the player, member of staff or club `uid`, each value as an edit is
-/// written, with its checks, and logged as a change that can be undone.
-#[tauri::command(async)]
-fn apply_template(
-    state: State<'_, AppState>,
-    folders: State<'_, DataFolders>,
-    name: String,
-    uid: u32,
-) -> Result<ApplyReport, Failure> {
-    let mut guard = state.lock()?;
-    let connection = guard.as_mut().ok_or_else(not_connected)?;
-    let template = kept_template(&folders, &name)?;
-    connection.refuse_after_load()?;
-    connection.apply_edits(template.entity, uid, template.values, None)
-}
-
-/// The template called `name` among those kept.
-fn kept_template(folders: &DataFolders, name: &str) -> Result<Template, Failure> {
-    let kept = Templates::read(folders.templates.as_deref()).templates;
-    let found = kept.into_iter().find(|template| template.name == name);
-    found.ok_or_else(|| Failure::new("template.none", format!("No template called {name}.")).with("name", name))
-}
-
 /// Brings the player `uid` back from his loan: the loan now ends on the day after the game's date, and when the game
 /// gets there it ends the loan and brings him back to his club. Logged as a change of the day the loan ends, which an
 /// undo puts back while the game has not ended the loan. Nothing is written or logged when it ends then already.
@@ -9061,203 +8760,6 @@ fn max_staff_attributes(state: State<'_, AppState>, id: u32) -> Result<MassRepor
     Ok(report)
 }
 
-/// The targets a mass edit is for: those of `targets` whose UIDs are in `uids` when it is given (the rows picked or in
-/// view in the list), else all of them. The order of `targets` is kept.
-fn only_uids(targets: Vec<(Target, String)>, uids: Option<&[u32]>) -> Vec<(Target, String)> {
-    match uids {
-        None => targets,
-        Some(uids) => {
-            let wanted: HashSet<u32> = uids.iter().copied().collect();
-            targets.into_iter().filter(|(target, _)| wanted.contains(&target.uid)).collect()
-        }
-    }
-}
-
-/// Works out a mass edit: `operations` applied to every player, member of staff or club
-/// that `query` and the entity's filter select, from the values the game holds now; with
-/// `uids`, only to those of them with these UIDs. Nothing is written; the plan waits for
-/// `apply_mass_edit` with the preview's id.
-#[tauri::command(async)]
-fn plan_mass_edit(
-    state: State<'_, AppState>,
-    entity: Entity,
-    query: String,
-    filters: Filters,
-    operations: Vec<MassOperation>,
-    uids: Option<Vec<u32>>,
-) -> Result<MassPreview, Failure> {
-    let mut guard = state.lock()?;
-    let connection = guard.as_mut().ok_or_else(not_connected)?;
-    if operations.is_empty() {
-        return Err(Failure::new("mass.noOperations", "Choose at least one field to change."));
-    }
-    let targets = only_uids(connection.select(entity, &query, filters), uids.as_deref());
-    if targets.len() > MASS_LIMIT {
-        let message = format!(
-            "{} match. Narrow the search or the filters to {MASS_LIMIT} or fewer for a mass edit.",
-            targets.len()
-        );
-        return Err(Failure::new("mass.tooMany", message).with("count", targets.len()).with("limit", MASS_LIMIT));
-    }
-    let operations = operations
-        .into_iter()
-        .map(|op| Ok((connection.session.field(entity, &op.field)?, op.operation)))
-        .collect::<Result<Vec<_>, EditError>>()?;
-    let plan = connection.session.plan_mass_edit(&targets, &operations)?;
-    let id = connection.fresh_id();
-    let preview = MassPreview {
-        id,
-        targets: targets.len(),
-        unchanged: plan.unchanged,
-        changes: plan.planned.len(),
-        rows: plan.planned.iter().take(PREVIEW_ROWS).cloned().collect(),
-        skipped_count: plan.skipped.len(),
-        skipped: plan.skipped.into_iter().take(PREVIEW_ROWS).collect(),
-    };
-    connection.mass = Some(PendingMass { id, entity, planned: plan.planned });
-    Ok(preview)
-}
-
-/// Writes the mass edit previewed as `id`, exactly as it was shown: each change only while
-/// the game still holds the value it was planned from. The changes are logged as one batch.
-#[tauri::command(async)]
-fn apply_mass_edit(state: State<'_, AppState>, id: u32) -> Result<MassReport, Failure> {
-    let mut guard = state.lock()?;
-    let connection = guard.as_mut().ok_or_else(not_connected)?;
-    let pending = match connection.mass.take() {
-        Some(pending) if pending.id == id => pending,
-        other => {
-            connection.mass = other;
-            return Err(Failure::new("mass.outOfDate", "This preview is out of date. Preview the mass edit again."));
-        }
-    };
-    let batch = connection.fresh_id();
-    Ok(connection.write_planned(pending.entity, pending.planned, batch))
-}
-
-/// What a recipe would do to one player or club, as `plan_recipe` worked it out: every value that changes, from what
-/// to what, the values that stay because they are as good already, the ones left alone and why, and the steps on the
-/// game's own lists (healing, keeping him from retiring) with the ones that have nothing to do.
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct RecipePreview {
-    /// What `apply_recipe` takes to write exactly these changes.
-    id: u32,
-    recipe: &'static str,
-    entity: Entity,
-    uid: u32,
-    name: String,
-    /// How many changes Apply logs: one for each value, and one for each step on the game's lists.
-    changes: usize,
-    rows: Vec<Planned>,
-    kept: Vec<fmlibre_core::Kept>,
-    skipped: Vec<Skipped>,
-    /// How many injuries it heals, where it heals any.
-    heals: Option<usize>,
-    /// Where it keeps him from retiring: what the game had planned.
-    keeps_playing: Option<KeepsPlaying>,
-    left: Vec<fmlibre_core::LeftOut>,
-}
-
-/// Keeping a player from retiring as a recipe's step: the day the game planned him to retire on, none where it had
-/// planned nothing and he only gets the trait "Will play football as long as possible".
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct KeepsPlaying {
-    retires: Option<FmDate>,
-}
-
-/// The recipes there are, in the order to offer them: each one's key, and whether it is a player's or a club's.
-#[tauri::command(async)]
-fn recipes() -> &'static [Recipe] {
-    RECIPES
-}
-
-/// Works out the recipe `recipe` for the player or the club `uid` (as the recipe is for one or the other), from the
-/// values the game holds now. Nothing is written; the plan waits for `apply_recipe` with the preview's id.
-#[tauri::command(async)]
-fn plan_recipe(state: State<'_, AppState>, recipe: String, uid: u32) -> Result<RecipePreview, Failure> {
-    let mut guard = state.lock()?;
-    let connection = guard.as_mut().ok_or_else(not_connected)?;
-    let found = fmlibre_core::recipe(&recipe)?;
-    let entity = found.entity;
-    let plan = match entity {
-        Entity::Player => {
-            let player = connection.players.get(uid).ok_or_else(|| not_found(entity, uid))?;
-            connection.session.plan_recipe(found, Subject::Player(player))?
-        }
-        Entity::Club => {
-            let club = connection.clubs.get(uid).ok_or_else(|| not_found(entity, uid))?;
-            connection.session.plan_recipe(found, Subject::Club(club))?
-        }
-        // Recipes are for players and for clubs.
-        _ => return Err(RecipeError::WrongEntity { recipe: found.key, entity }.into()),
-    };
-    let id = connection.fresh_id();
-    let preview = RecipePreview {
-        id,
-        recipe: found.key,
-        entity,
-        uid: plan.uid,
-        name: plan.name.clone(),
-        changes: plan.changes(),
-        rows: plan.planned.clone(),
-        kept: plan.kept.clone(),
-        skipped: plan.skipped.clone(),
-        heals: plan.heal.as_ref().map(|heal| heal.injuries),
-        keeps_playing: plan.retirement.as_ref().map(|retirement| KeepsPlaying { retires: retirement.date }),
-        left: plan.left.clone(),
-    };
-    connection.recipe = Some(PendingRecipe { id, plan });
-    Ok(preview)
-}
-
-/// Writes the recipe previewed as `id`, exactly as it was shown: each value only while the game still holds the one it
-/// was planned from, and each step on the game's lists only while they are as the plan found them. Everything is
-/// logged as one batch, which `undo_batch` takes back.
-#[tauri::command(async)]
-fn apply_recipe(state: State<'_, AppState>, id: u32) -> Result<MassReport, Failure> {
-    let mut guard = state.lock()?;
-    let connection = guard.as_mut().ok_or_else(not_connected)?;
-    let plan = match connection.recipe.take() {
-        Some(pending) if pending.id == id => pending.plan,
-        other => {
-            connection.recipe = other;
-            return Err(Failure::new("recipe.outOfDate", "This preview is out of date. Open the recipe again."));
-        }
-    };
-    let batch = connection.fresh_id();
-    // The steps on the game's lists first: keeping him from retiring writes two of his traits, which no value of a
-    // recipe is.
-    let (mut applied, mut failed) = (0, Vec::new());
-    let mut fail = |field: &str, error: Failure| {
-        failed.push(MassFailure { uid: plan.uid, name: plan.name.clone(), field: field.to_owned(), error });
-    };
-    if let Some(heal) = &plan.heal {
-        match connection.session.apply_heal(heal) {
-            Ok(done) => {
-                connection.log_heal(done, Some(batch));
-                applied += 1;
-            }
-            Err(err) => fail("injuries", err.into()),
-        }
-    }
-    if let Some(retirement) = &plan.retirement {
-        match connection.session.apply_retirement(retirement) {
-            Ok(done) => {
-                connection.log_retirement(done, Some(batch));
-                applied += 1;
-            }
-            Err(err) => fail("retirement", err.into()),
-        }
-    }
-    let mut report = connection.write_planned(plan.recipe.entity, plan.planned, batch);
-    report.applied += applied;
-    failed.append(&mut report.failed);
-    report.failed = failed;
-    Ok(report)
-}
-
 /// Undoes every change of the mass edit `batch` that is not undone yet, newest first.
 /// Changes the game has changed since are left as they are and reported. Refused at once
 /// while the game has loaded a save since the lists were read, as each undo would be.
@@ -9482,18 +8984,21 @@ pub fn run() {
             add_mark,
             remove_mark,
             undo_since_mark,
-            templates,
-            save_template,
-            delete_template,
-            plan_template,
-            apply_template,
+            templates::templates,
+            templates::save_template,
+            templates::keep_template,
+            templates::delete_template,
+            templates::template_text,
+            templates::export_template,
+            templates::read_template,
+            templates::plan_template,
+            templates::apply_template,
             clear_history,
             undo_change,
-            plan_mass_edit,
-            apply_mass_edit,
-            recipes,
-            plan_recipe,
-            apply_recipe,
+            templates::plan_mass_edit,
+            templates::apply_mass_edit,
+            templates::recipes,
+            templates::plan_recipe,
             undo_batch,
             plan_club_move,
             room_makers,
@@ -9618,18 +9123,6 @@ mod tests {
             }
         }
         assert_eq!(on_window, ["restart_app"]);
-    }
-
-    /// A mass edit for some UIDs is for those of the rows selected that have them, in the rows' order; a UID the search
-    /// no longer selects adds nobody. Without UIDs it is for every row selected.
-    #[test]
-    fn a_mass_edit_for_some_uids_keeps_only_those_selected() {
-        let player = |uid: u32| (Target { entity: Entity::Player, uid, address: 0, shift: 0 }, format!("p{uid}"));
-        let selected = || vec![player(3), player(1), player(7)];
-        let uids = |targets: Vec<(Target, String)>| targets.iter().map(|(t, _)| t.uid).collect::<Vec<_>>();
-        assert_eq!(uids(only_uids(selected(), Some(&[7, 3, 99]))), [3, 7]);
-        assert_eq!(uids(only_uids(selected(), Some(&[]))), Vec::<u32>::new());
-        assert_eq!(uids(only_uids(selected(), None)), [3, 1, 7]);
     }
 
     /// A row of a list in the tests of `page`: the higher its UID, the earlier it comes.
@@ -9950,7 +9443,7 @@ mod tests {
     }
 
     /// A folder of a test's own under the system's temporary folder, empty.
-    fn test_folder(name: &str) -> PathBuf {
+    pub(crate) fn test_folder(name: &str) -> PathBuf {
         let folder = std::env::temp_dir().join(format!("fmlibre-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         folder
@@ -10032,34 +9525,6 @@ mod tests {
         assert_eq!(history_file_name("Steam:28122642"), "Steam-28122642.jsonl");
         assert_eq!(history_file_name("GamePass:1+2"), "GamePass-1+2.jsonl");
         assert_eq!(history_file_name(r"Steam:..\x"), "Steam----x.jsonl");
-    }
-
-    #[test]
-    fn templates_are_kept_by_name_and_read_back() {
-        let folder = test_folder("templates");
-        let path = folder.join(TEMPLATES_FILE);
-        let template = |name: &str, value: i64| Template {
-            name: name.to_owned(),
-            entity: Entity::Player,
-            values: vec![FieldEdit { field: "attribute.pace".to_owned(), value }],
-        };
-        let mut kept = Templates::read(Some(&path));
-        assert!(kept.templates.is_empty());
-        kept.keep(template("Quick winger", 80)).expect("kept");
-        kept.keep(template("Target man", 40)).expect("kept");
-        // The same name, case aside, takes the place of the one kept.
-        kept.keep(template("quick winger", 95)).expect("kept");
-        kept.write(Some(&path)).expect("written");
-        let read = Templates::read(Some(&path)).templates;
-        assert_eq!(read, [template("quick winger", 95), template("Target man", 40)]);
-        // No more than the app keeps, but a name that is kept can still be replaced.
-        let mut full = Templates::default();
-        for number in 0..MOST_TEMPLATES {
-            full.keep(template(&format!("t{number}"), 1)).expect("kept");
-        }
-        assert!(full.keep(template("one more", 1)).is_err());
-        assert!(full.keep(template("T0", 2)).is_ok());
-        let _ = std::fs::remove_dir_all(folder);
     }
 
     #[test]
