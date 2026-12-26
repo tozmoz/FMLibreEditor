@@ -148,6 +148,13 @@ shows them.
   before anything is written and taken back with one Undo. Make a wonderkid (21 or younger),
   Injury-proof and Extend his career for a player; Make the club rich and Top facilities for a
   club. A recipe only ever raises a value to what it gives: one that is better already stays.
+- **Templates**: your own recipes. A template sets a value, adds to it, takes a percentage of it
+  or keeps it at least or at most at one, for single fields or a whole group of attributes, and
+  can heal injuries and keep a player from retiring. Conditions say whom it is for (players of up
+  to 21, say), and it can leave better values alone. Apply it to one from the Recipes menu, or to
+  many from a mass edit; **Mass edit…** in a squad's More actions menu does a whole team.
+  **Edit templates…** in the Recipes menu makes, changes, copies, exports and imports them: a
+  template is a small JSON text, easy to share.
 - **Copy from players**: a player takes attributes, personality, ability, positions, feet or
   traits from up to four others: each group from the player you pick, whole or in part (40% of
   his value and 60% of the player's own, say).
@@ -261,8 +268,8 @@ game gave apart from what the app added. The app remembers it for the save.
 - Undo any change: a notice offers it for a few seconds after a write, and the **Changes**
   view keeps the changes of each career. There, give a change a note, undo several at once,
   write an undone one again, and put marks in the history to undo back to.
-- Keep the values of changes, or of a mass edit, as a **template**, and write it to another
-  player or member of staff from the Ready-made actions menu of a profile.
+- Start a mass edit from a recipe or a **template** of yours, and keep what the form says as a
+  template. In the Changes view, picked changes make one too.
 - Export the player, staff or club list, with its search and filters, to CSV or JSON for a
   spreadsheet or your own tools: attributes, positions, personality, contracts, club finances
   and more, with the in-game date. Players come with their club's UID, which the club export has

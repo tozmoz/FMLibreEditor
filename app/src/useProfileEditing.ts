@@ -42,6 +42,8 @@ export interface EditorState {
   onEdited: () => void;
   /** Opens the list of everything frozen in the career (see `FreezesDialog`). */
   openFreezes?: () => void;
+  /** Opens the templates, to make and change them; none outside the app's window. */
+  openTemplates?: () => void;
 }
 
 export const EditorContext = createContext<EditorState>({

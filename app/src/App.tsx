@@ -16,6 +16,7 @@ import { forgetFieldTables } from "./fieldTables";
 import { describeError, describeGame, formatDate } from "./format";
 import { FreezeRulesDialog } from "./FreezeRulesDialog";
 import { FreezesDialog } from "./FreezesDialog";
+import { TemplatesDialog } from "./TemplatesDialog";
 import { FrozenNotice, NOTHING_REFROZEN, useBoostsOver } from "./FrozenNotice";
 import { useGraphicsNotes } from "./GraphicsStatus";
 import { loadKept } from "./kept";
@@ -32,6 +33,7 @@ import {
   homeText,
   openProfilesText,
   paletteText,
+  templateText,
   playerListText,
   scoutingText,
   staffListText,
@@ -290,6 +292,9 @@ function App() {
   // The list of all freezes, or Freeze by attribute for one of its rows: one dialog at a time.
   const [freezeDialog, setFreezeDialog] = useState<{ edit: FreezeRow | null } | null>(null);
   const openFreezes = useCallback(() => setFreezeDialog({ edit: null }), []);
+  // The templates, to make and change them.
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const openTemplates = useCallback(() => setTemplatesOpen(true), []);
   const focusBefore = useRef<Element | null>(null);
   const [request, setRequest] = useState<Request | null>(null);
   // The keys the user gave the shortcuts: the hover texts and the palette are drawn again when they change.
@@ -558,6 +563,7 @@ function App() {
       gameDate,
       onEdited: edited,
       openFreezes,
+      openTemplates,
     }),
     [
       editable,
@@ -569,6 +575,7 @@ function App() {
       gameDate,
       edited,
       openFreezes,
+      openTemplates,
     ],
   );
 
@@ -757,6 +764,7 @@ function App() {
     );
     if (connection) {
       commands.push({ id: "freezes", label: freezerText.menu, run: openFreezes });
+      commands.push({ id: "templates", label: templateText.command, run: openTemplates });
     }
     // The national teams have no tab of their own: the Clubs tab lists them behind its switch.
     commands.push({
@@ -1157,6 +1165,11 @@ function App() {
               onAll={openFreezes}
             />
           )}
+        </EditorContext.Provider>
+      )}
+      {connection && templatesOpen && (
+        <EditorContext.Provider value={editor}>
+          <TemplatesDialog onClose={() => setTemplatesOpen(false)} />
         </EditorContext.Provider>
       )}
       {connection && <MiniProfiles version={dataVersion} />}

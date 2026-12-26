@@ -1,7 +1,7 @@
 // Stand-ins for the Rust commands so the UI can be developed in a plain browser
 // (`npm run dev`) without the game or Tauri. Every player here is made up.
 
-import { dateFromNumber, numberFromDate, plusYears, shownValue, storedValue, youthStaffJob } from "../editing";
+import { dateFromNumber, numberFromDate, plusYears, youthStaffJob } from "../editing";
 import { GOALKEEPING, MENTAL, PHYSICAL, TECHNICAL } from "../playerAttributes";
 import { fold } from "../format";
 import {
@@ -57,7 +57,9 @@ import type {
   Unfreeze,
   TeamReport,
   Template,
-  TemplatePlan,
+  TemplateChange,
+  TemplatePreview,
+  TemplateStep,
   FreezeKind,
   ClubDetails,
   ClubFilter,
@@ -123,12 +125,9 @@ import type {
   MarkInfo,
   BatchUndo,
   MassFilters,
-  MassOperation,
-  MassOperationKind,
   MassPreview,
   MassReport,
   RecipeInfo,
-  RecipePreview,
   TypicalShape,
   ArrangedPreview,
   LoanPreview,
@@ -1733,96 +1732,163 @@ const marks: { id: number; at: number; name: string }[] = [
   { id: 1, at: Date.now() - 3.5 * 86_400_000, name: "Before the derby" },
 ];
 
-/** The templates the user made, oldest first: one of a player's three attributes to begin with. */
+/** The templates the user made, oldest first: one for young players and one for a club to begin with. */
 const templateList: Template[] = [
   {
-    name: "Winger",
+    name: "Youth plan",
     entity: "player",
-    values: [
-      { field: "attribute.crossing", value: 80 },
-      { field: "attribute.dribbling", value: 85 },
-      { field: "attribute.pace", value: 80 },
+    only: [{ field: "age", atMost: 21 }],
+    keepBetter: true,
+    steps: [
+      { field: "potential_ability", add: 15 },
+      { field: "personality.professionalism", atLeast: 15 },
+      { field: "attribute.injury_proneness", atMost: 6 },
+      { group: "technical", for: "outfield", atLeastByAge: [[16, 11], [21, 14]] },
+      { do: "heal" },
+    ],
+  },
+  {
+    name: "Stadium money",
+    entity: "club",
+    steps: [
+      { field: "finance.balance", add: 50_000_000 },
+      { field: "facilities.training", atLeast: 16 },
     ],
   },
 ];
 
-/** The most templates there may be, as the real command keeps. */
+/** The most templates there may be, and what one holds, as the real commands keep. */
 const TEMPLATE_LIMIT = 50;
+const TEMPLATE_STEPS = 200;
+const TEMPLATE_CONDITIONS = 10;
+
+const templateName = (name: string) => name.trim().slice(0, 50);
+const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+const findTemplate = (name: string): Template => {
+  const template = templateList.find((t) => sameName(t.name, name));
+  if (!template) {
+    throw failure("template.none", `There is no template called ${name}.`, { name });
+  }
+  return template;
+};
+
+/** The checks `keep_template` and `read_template` make. */
+function checkTemplate(template: Template): void {
+  if (template.steps.length === 0) {
+    throw failure("mass.noOperations", "Choose at least one field to change.");
+  }
+  const conditions = template.only ?? [];
+  if (template.steps.length > TEMPLATE_STEPS || conditions.length > TEMPLATE_CONDITIONS) {
+    const params = { steps: TEMPLATE_STEPS, conditions: TEMPLATE_CONDITIONS };
+    throw failure("template.tooLong", "The template holds too much.", params);
+  }
+  const table = fieldTable(template.entity as Entity);
+  const known = (key: string) => {
+    const field = table.find((f) => f.key === key);
+    if (!field) {
+      const params = { entity: template.entity, field: key };
+      throw failure("edit.unknownField", `${template.entity} has no editable field ${key}`, params);
+    }
+    return field;
+  };
+  template.steps.forEach((step, i) => {
+    if ("do" in step) {
+      if (template.entity !== "player") {
+        throw failure("template.step", "A step of the template cannot be read.", { number: i + 1 });
+      }
+    } else if ("field" in step) {
+      known(step.field);
+    } else if (!(step.group in groupKeys(template.entity as Entity))) {
+      throw failure("template.step", "A step of the template cannot be read.", { number: i + 1 });
+    }
+  });
+  for (const { field, atLeast, atMost } of conditions) {
+    const age = field === "age";
+    if (!age) {
+      known(field);
+    }
+    const none = atLeast === undefined && atMost === undefined;
+    if (none || (atLeast ?? -Infinity) > (atMost ?? Infinity) || (age && template.entity === "club")) {
+      throw failure("template.condition", "A condition needs a least or a most value.", { field });
+    }
+  }
+}
+
+/** `keep_template`: kept under its name, in the place of the one called `insteadOf`. */
+function keepTemplate(template: Template, insteadOf?: string): Template[] {
+  const name = templateName(template.name);
+  if (name === "") {
+    throw failure("template.name", "A template needs a name.");
+  }
+  checkTemplate(template);
+  const at = insteadOf === undefined ? -1 : templateList.findIndex((t) => sameName(t.name, insteadOf));
+  if (templateList.some((t, i) => i !== at && sameName(t.name, name))) {
+    throw failure("template.taken", `There is a template called ${name} already.`, { name });
+  }
+  if (at < 0 && templateList.length >= TEMPLATE_LIMIT) {
+    throw failure("template.full", `There are ${TEMPLATE_LIMIT} templates already.`, { limit: TEMPLATE_LIMIT });
+  }
+  templateList.splice(at < 0 ? templateList.length : at, at < 0 ? 0 : 1, { ...template, name });
+  return [...templateList];
+}
 
 /** `save_template`: the values of the changes `ids`, the newest value of a field kept, under `name`, which it replaces. */
 function saveTemplate(name: string, ids: readonly number[]): Template[] {
-  const trimmed = name.trim().slice(0, 50);
-  if (trimmed === "") {
-    throw failure("template.name", "A template needs a name.");
-  }
+  const trimmed = templateName(name);
   // A change of a mass edit holds a value as one made on its own does.
   const picked = changes.filter(
     (c) => ids.includes(c.id) && isPlainChange({ ...c, batch: null }) && c.entity !== "competition",
   );
-  if (picked.length === 0) {
+  if (trimmed !== "" && picked.length === 0) {
     throw failure("template.empty", "None of the changes is a value of a field.");
   }
-  const entity = picked[0].entity;
+  const entity = picked[0]?.entity ?? "player";
   if (picked.some((c) => c.entity !== entity) || !["player", "staff", "club"].includes(entity)) {
     throw failure("template.mixed", "The changes are not all values of fields of one kind of thing.");
-  }
-  const at = templateList.findIndex((t) => t.name === trimmed);
-  if (at < 0 && templateList.length >= TEMPLATE_LIMIT) {
-    throw failure("template.full", `There are ${TEMPLATE_LIMIT} templates already.`, { limit: TEMPLATE_LIMIT });
   }
   const values = new Map<string, number>();
   for (const change of picked) {
     values.set(change.field, change.new);
   }
-  const template: Template = { name: trimmed, entity, values: [...values].map(([field, value]) => ({ field, value })) };
-  if (at < 0) {
-    templateList.push(template);
-  } else {
-    templateList[at] = template;
+  const table = fieldTable(entity as Entity);
+  const steps = [...values].map(([field, value]): TemplateStep => {
+    const scale = table.find((f) => f.key === field)?.scale;
+    const factor = scale === "attribute" ? 5 : scale === "percent" ? 100 : 1;
+    return value % factor === 0 ? { field, set: value / factor } : { field, stored: value };
+  });
+  const kept = templateList.find((t) => sameName(t.name, trimmed));
+  return keepTemplate({ name: trimmed, entity, steps }, kept?.name);
+}
+
+/** `read_template`: a shared template's text; nothing is kept. */
+function readTemplate(text: string): Template {
+  let read: Partial<Template> & { fmlibreTemplate?: unknown };
+  try {
+    read = JSON.parse(text.trim()) ?? {};
+  } catch {
+    read = {};
   }
-  return [...templateList];
-}
-
-function findTemplate(name: string): Template {
-  const template = templateList.find((t) => t.name === name);
-  if (!template) {
-    throw failure("app.notFound", `No template ${name}`, { name });
+  if (read.fmlibreTemplate === undefined) {
+    throw failure("template.notOne", "This is not a template of FMLibreEditor.");
   }
-  return template;
+  if (!Array.isArray(read.steps)) {
+    throw failure("mass.noOperations", "Choose at least one field to change.");
+  }
+  const { fmlibreTemplate: _, ...template } = read;
+  const found = { entity: "player", ...template, name: templateName(String(template.name ?? "")) } as Template;
+  checkTemplate(found);
+  return found;
 }
 
-/** `plan_template`: what each value of the template is now for `uid`, and what it would get; nothing is written. */
-function planTemplate(name: string, uid: number): TemplatePlan {
-  const template = findTemplate(name);
-  const now = currentValues(template.entity, uid);
-  const table = fieldTable(template.entity);
-  return {
-    name,
-    rows: template.values.map(({ field, value }) => {
-      const old: number | undefined = now[field];
-      const known = table.find((f) => f.key === field);
-      if (!known) {
-        return { field, old: null, new: value, error: failure("edit.unknownField", `No field ${field}`, { field }) };
-      }
-      if (old === undefined) {
-        return { field, old: null, new: value, error: failure("edit.noRecord", `No record for ${field}`, { field }) };
-      }
-      const refusal = choiceRefusal(known, uid, value);
-      if (refusal !== null) {
-        return { field, old: null, new: value, error: refusal };
-      }
-      return { field, old, new: value };
-    }),
-  };
-}
+const templateText = (template: Template) => JSON.stringify({ fmlibreTemplate: 1, ...template }, null, 2);
 
-/** `apply_template`: the values the plan would write, each as a change of its own. */
-function applyTemplate(name: string, uid: number): ApplyReport {
+/** `export_template`: nothing is written in a browser; the report names the file a real export would have. */
+function exportTemplate(name: string): ExportReport {
   const template = findTemplate(name);
-  const edits = planTemplate(name, uid)
-    .rows.filter((row) => !row.error && row.old !== row.new)
-    .map((row) => ({ field: row.field, value: row.new }));
-  return applyEdits(template.entity, uid, edits);
+  const folder = "C:\\Users\\you\\Documents\\FMLibreEditor\\Exports";
+  const file = `template-${template.name.replace(/[^\p{L}\p{N}]+/gu, "-")}.json`;
+  return { path: `${folder}\\${file}`, file, folder, count: template.steps.length, skipped: 0 };
 }
 
 /** The marks as `change_marks` lists them, newest first, with how many changes since each can still be undone. */
@@ -4239,47 +4305,250 @@ function selectTargets(entity: Entity, query: string, filters: MassFilters): { u
   return clubs.filter((c) => matchesQuery(query, c.uid, `${c.name} ${c.shortName ?? ""}`) && clubMatches(c, filter));
 }
 
-/** The mass edit last previewed, until it is applied or replaced. */
-let pendingMass: { id: number; entity: Entity; planned: PlannedChange[] } | null = null;
-let nextMassId = 1;
-
-/** The most years an Add years moves a date, either way, and the most a contract is extended by: `MOST_YEARS`. */
+/** The most years a contract is extended by: `MOST_YEARS`. */
 const MOST_YEARS = 50;
 
-/**
- * What an operation turns `old` into, as the real one does: added and scaled values stay within the field's range; a
- * date moved by years may leave it, which the plan checks, and a value that is no date stays as it is.
- */
-function operate(field: EditField, operation: MassOperationKind, old: number): number {
+/** What one template would do for one, as both previews work it out; nothing is written. */
+type WorkedOut = Omit<TemplatePreview, "id" | "uid" | "name" | "entity">;
+
+/** The mass edit last previewed, until it is applied or replaced. */
+let pendingMass: {
+  id: number;
+  entity: Entity;
+  planned: PlannedChange[];
+  heals: number[];
+  keeps: number[];
+} | null = null;
+let nextMassId = 1;
+
+/** The fields of each group a step may name, by entity. */
+function groupKeys(entity: Entity): Record<string, readonly string[]> {
+  const attributes = (keys: readonly string[]) => keys.map((key) => `attribute.${key}`);
+  if (entity === "player") {
+    return {
+      technical: attributes(TECHNICAL),
+      goalkeeping: attributes(GOALKEEPING),
+      mental: attributes(MENTAL),
+      physical: attributes(PHYSICAL),
+    };
+  }
+  if (entity === "staff") {
+    const table = fieldTable(entity);
+    const staffGroups: Record<string, string[]> = {
+      coaching: [
+        "attacking",
+        "defending",
+        "fitness",
+        "goalkeeping",
+        "possession",
+        "set_pieces",
+        "tactical",
+        "technical",
+        "working_with_youngsters",
+      ],
+      mental: ["authority", "determination", "motivating", "people_management"],
+      knowledge: [
+        "data_analysis",
+        "judging_ability",
+        "judging_potential",
+        "judging_staff",
+        "negotiating",
+        "tactical_knowledge",
+      ],
+      medical: ["physiotherapy", "sports_science"],
+    };
+    return Object.fromEntries(
+      Object.entries(staffGroups).map(([group, keys]) => [
+        group,
+        table.filter((f) => keys.includes(f.key.split(".").pop()!)).map((f) => f.key),
+      ]),
+    );
+  }
+  return {};
+}
+
+/** The fields a value of which is better the lower it is. */
+const LOWER_IS_BETTER = [
+  "attribute.injury_proneness",
+  "attribute.dirtiness",
+  "personality.controversy",
+  "jadedness",
+];
+
+/** The values that have a better and a worse end. */
+const RATED = ["attribute.", "personality.", "position.", "reputation.", "facilities.", "international."];
+const RATED_ALONE = [
+  "current_ability",
+  "potential_ability",
+  "condition",
+  "match_sharpness",
+  "morale",
+  "youth_rating",
+  "finance.balance",
+  "finance.transfer_budget",
+  "finance.total_wage_budget",
+];
+
+function worse(field: EditField, old: number, value: number): boolean {
+  if (LOWER_IS_BETTER.includes(field.key)) {
+    return value > old;
+  }
+  const rated = RATED.some((group) => field.key.startsWith(group)) || RATED_ALONE.includes(field.key);
+  return rated && field.kind !== "date" && value < old;
+}
+
+/** A template's number as the field stores it. */
+const storedNumber = (field: EditField, value: number) =>
+  field.scale === "attribute" ? value * 5 : field.scale === "percent" ? value * 100 : value;
+const shownNumber = (field: EditField, value: number) =>
+  field.scale === "attribute" ? Math.round(value / 5) : field.scale === "percent" ? Math.round(value / 100) : value;
+
+const ageOf = (entity: Entity, uid: number): number | null =>
+  entity === "player"
+    ? (players.find((p) => p.uid === uid)?.age ?? null)
+    : entity === "staff"
+      ? (staff.find((p) => p.uid === uid)?.age ?? null)
+      : null;
+
+/** What a change makes of `old`, stored; or why there is nothing for this one. */
+function changed(field: EditField, change: TemplateChange, old: number, age: number | null): number | string {
   const clamp = (value: number) => Math.min(field.max, Math.max(field.min, value));
-  switch (operation.op) {
-    case "set":
-      return operation.value;
-    case "add":
-      return clamp(old + operation.amount);
-    case "scale":
-      return clamp(Math.round((old * operation.percent) / 100));
-    case "addYears": {
-      const date = dateFromNumber(old);
-      return date === null ? old : numberFromDate(plusYears(date, operation.years));
+  if ("set" in change) {
+    return storedNumber(field, change.set);
+  }
+  if ("stored" in change) {
+    return change.stored;
+  }
+  if ("add" in change) {
+    return clamp(old + storedNumber(field, change.add));
+  }
+  if ("percent" in change) {
+    return clamp(Math.round((old * change.percent) / 100));
+  }
+  if ("atLeast" in change) {
+    return Math.max(old, storedNumber(field, change.atLeast));
+  }
+  if ("atMost" in change) {
+    return Math.min(old, storedNumber(field, change.atMost));
+  }
+  if ("atLeastByAge" in change) {
+    if (age === null) {
+      return "the player's age is not known";
+    }
+    const table = change.atLeastByAge;
+    const entry = table.find(([oldest]) => age <= oldest) ?? table[table.length - 1];
+    return entry ? Math.max(old, storedNumber(field, entry[1])) : "the template has no value for his age";
+  }
+  let date = dateFromNumber(old);
+  if (date === null) {
+    return old;
+  }
+  if ("addYears" in change) {
+    return numberFromDate(plusYears(date, change.addYears));
+  }
+  // By whole years, keeping its day, until it is that many years after the game's date at least.
+  const until = numberFromDate(plusYears(GAME_DATE, change.yearsAhead));
+  while (numberFromDate(date) < until) {
+    date = plusYears(date, 1);
+  }
+  return numberFromDate(date);
+}
+
+/** A template worked out for one: its conditions first, then its steps, a later one for a field taking its place. */
+function workOut(template: Template, uid: number, name: string): WorkedOut {
+  const entity = template.entity as Entity;
+  const table = fieldTable(entity);
+  const values = currentValues(entity, uid);
+  const age = ageOf(entity, uid);
+  const out: WorkedOut = { unmet: [], changes: 0, rows: [], kept: [], skipped: [], heals: null, keepsPlaying: null, left: [] };
+  for (const condition of template.only ?? []) {
+    const field = table.find((f) => f.key === condition.field);
+    const stored: number | undefined = field && values[field.key];
+    const value = condition.field === "age" ? age : field && stored !== undefined ? shownNumber(field, stored) : null;
+    const met =
+      value !== null && value >= (condition.atLeast ?? -Infinity) && value <= (condition.atMost ?? Infinity);
+    if (!met) {
+      out.unmet.push({ ...condition, value });
     }
   }
+  if (out.unmet.length > 0) {
+    return out;
+  }
+  const goalkeeper = (ratings[uid]?.gk ?? 0) >= 15;
+  const operations = new Map<string, TemplateChange>();
+  let heal = false;
+  let keep = false;
+  for (const step of template.steps) {
+    if ("do" in step) {
+      heal ||= step.do === "heal";
+      keep ||= step.do === "keepPlaying";
+      continue;
+    }
+    if (step.for && (step.for === "goalkeepers") !== goalkeeper) {
+      continue;
+    }
+    const keys = "field" in step ? [step.field] : (groupKeys(entity)[step.group] ?? []);
+    for (const key of keys) {
+      operations.delete(key);
+      operations.set(key, step);
+    }
+  }
+  for (const [key, change] of operations) {
+    const field = table.find((f) => f.key === key);
+    const old: number | undefined = values[key];
+    const skip = (reason: string, code: string, params: Record<string, unknown>) =>
+      out.skipped.push({ uid, name, field: key, reason, code, params: params as Failure["params"] });
+    if (!field || old === undefined) {
+      const reason = `${key} cannot be changed here: its record is missing or does not check out`;
+      skip(reason, "edit.noRecord", { field: key });
+      continue;
+    }
+    const value = changed(field, change, old, age);
+    if (typeof value === "string") {
+      skip(value, "edit.unsupported", { field: key, reason: value });
+    } else if (value !== old && (value < field.min || value > field.max)) {
+      const reason = `${value} is not a valid ${key}; it takes ${field.min} to ${field.max}`;
+      skip(reason, "edit.outOfRange", { field: key, value: String(value), min: String(field.min), max: String(field.max) });
+    } else if (
+      // A value the game already shows as asked stays: an attribute stored as 98 is a 20.
+      value === old ||
+      shownNumber(field, old) === shownNumber(field, value) && field.scale !== "plain" ||
+      (template.keepBetter && worse(field, old, value))
+    ) {
+      out.kept.push({ field: key, value: old });
+    } else {
+      out.rows.push({ uid, name, field: key, old, new: value });
+    }
+  }
+  if (heal) {
+    const injuries = injuriesOf(uid).length;
+    if (injuries > 0) {
+      out.heals = injuries;
+    } else {
+      const reason = "the player has no injury to heal";
+      out.left.push({ step: "heal", reason, code: "heal.notInjured", params: {} });
+    }
+  }
+  if (keep) {
+    const retires = retiresOf(uid);
+    if (retires !== null) {
+      out.keepsPlaying = { retires };
+    } else {
+      const reason = "the game has not planned the player's retirement, and he already means to play on";
+      out.left.push({ step: "keepPlaying", reason, code: "retirement.none", params: {} });
+    }
+  }
+  out.changes = out.rows.length + Number(out.heals !== null) + Number(out.keepsPlaying !== null);
+  return out;
 }
 
 /**
  * `plan_mass_edit`, with the real command's checks and messages; with `uids`, only for those of them the search and the
  * filter still select.
  */
-function planMass(
-  entity: Entity,
-  query: string,
-  filters: MassFilters,
-  operations: MassOperation[],
-  uids?: number[],
-): MassPreview {
-  if (operations.length === 0) {
-    throw failure("mass.noOperations", "Choose at least one field to change.");
-  }
+function planMass(query: string, filters: MassFilters, template: Template, uids?: number[]): MassPreview {
+  checkTemplate(template);
+  const entity = template.entity as Entity;
   const selected = selectTargets(entity, query, filters);
   const only = uids === undefined ? null : new Set(uids);
   const targets = only === null ? selected : selected.filter((target) => only.has(target.uid));
@@ -4287,67 +4556,41 @@ function planMass(
     const message = `${targets.length} match. Narrow the search or the filters to ${MASS_LIMIT} or fewer for a mass edit.`;
     throw failure("mass.tooMany", message, { count: targets.length, limit: MASS_LIMIT });
   }
-  const table = fieldTable(entity);
-  const ops = operations.map(({ field: key, operation }) => {
-    const field = table.find((f) => f.key === key);
-    if (!field) {
-      throw failure("edit.unknownField", `${entity} has no editable field ${key}`, { entity, field: key });
-    }
-    if (operation.op === "set" && (operation.value < field.min || operation.value > field.max)) {
-      const message = `${operation.value} is not a valid ${key}; it takes ${field.min} to ${field.max}`;
-      throw failure("edit.outOfRange", message, { field: key, value: operation.value, min: field.min, max: field.max });
-    }
-    if ((operation.op === "add" || operation.op === "scale") && field.kind === "date") {
-      const reason = "a date can only be set or moved by years";
-      throw failure("edit.unsupported", `${key}: ${reason}`, { field: key, reason });
-    }
-    if (operation.op === "addYears" && field.kind !== "date") {
-      const reason = "only a date can be moved by years";
-      throw failure("edit.unsupported", `${key}: ${reason}`, { field: key, reason });
-    }
-    if (operation.op === "addYears" && Math.abs(operation.years) > MOST_YEARS) {
-      const message = `${operation.years} is not a valid ${key}; it takes ${-MOST_YEARS} to ${MOST_YEARS}`;
-      const params = { field: key, value: operation.years, min: -MOST_YEARS, max: MOST_YEARS };
-      throw failure("edit.outOfRange", message, params);
-    }
-    return { field, operation };
-  });
   const planned: PlannedChange[] = [];
   const skipped: SkippedField[] = [];
+  const heals: MassPreview["heals"] = [];
+  const keepsPlaying: MassPreview["keepsPlaying"] = [];
+  let matching = 0;
   let unchanged = 0;
   for (const { uid, name } of targets) {
-    const values = currentValues(entity, uid);
-    let changed = false;
-    for (const { field, operation } of ops) {
-      const old: number | undefined = values[field.key];
-      if (old === undefined) {
-        const reason = `${field.key} cannot be changed here: its record is missing or does not check out`;
-        skipped.push({ uid, name, field: field.key, reason, code: "edit.noRecord", params: { field: field.key } });
-        continue;
-      }
-      const value = operate(field, operation, old);
-      // A date moved by years can leave the days the field takes, such as a contract's end past 2100.
-      if (value !== old && (value < field.min || value > field.max)) {
-        const reason = `${value} is not a valid ${field.key}; it takes ${field.min} to ${field.max}`;
-        const params = { field: field.key, value: String(value), min: String(field.min), max: String(field.max) };
-        skipped.push({ uid, name, field: field.key, reason, code: "edit.outOfRange", params });
-        continue;
-      }
-      if (value !== old) {
-        changed = true;
-        planned.push({ uid, name, field: field.key, old, new: value });
-      }
+    const one = workOut(template, uid, name);
+    if (one.unmet.length > 0) {
+      continue;
     }
-    unchanged += changed ? 0 : 1;
+    matching++;
+    unchanged += one.changes > 0 ? 0 : 1;
+    planned.push(...one.rows);
+    skipped.push(...one.skipped);
+    if (one.heals !== null) {
+      heals.push({ uid, name, injuries: one.heals });
+    }
+    if (one.keepsPlaying !== null) {
+      keepsPlaying.push({ uid, name, retires: one.keepsPlaying.retires });
+    }
   }
   const id = nextMassId++;
-  pendingMass = { id, entity, planned };
+  pendingMass = { id, entity, planned, heals: heals.map((h) => h.uid), keeps: keepsPlaying.map((k) => k.uid) };
   return {
     id,
     targets: targets.length,
+    matching,
     unchanged,
-    changes: planned.length,
+    changes: planned.length + heals.length + keepsPlaying.length,
     rows: planned.slice(0, PREVIEW_ROWS),
+    healCount: heals.length,
+    heals: heals.slice(0, PREVIEW_ROWS),
+    keepPlayingCount: keepsPlaying.length,
+    keepsPlaying: keepsPlaying.slice(0, PREVIEW_ROWS),
     skippedCount: skipped.length,
     skipped: skipped.slice(0, PREVIEW_ROWS),
   };
@@ -4358,10 +4601,18 @@ function applyMass(id: number): MassReport {
   if (!pendingMass || pendingMass.id !== id) {
     throw failure("mass.outOfDate", "This preview is out of date. Preview the mass edit again.");
   }
-  const { entity, planned } = pendingMass;
+  const { entity, planned, heals, keeps } = pendingMass;
   pendingMass = null;
   const batch = nextMassId++;
   const report: MassReport = { batch, applied: 0, failed: [] };
+  for (const uid of heals) {
+    healPlayer(uid, batch);
+    report.applied++;
+  }
+  for (const uid of keeps) {
+    keepPlaying(uid, batch);
+    report.applied++;
+  }
   for (const change of planned) {
     const found = currentValues(entity, change.uid)[change.field];
     if (found !== change.old) {
@@ -4447,188 +4698,120 @@ function applyValues(entity: EditEntity, uid: number, edits: FieldEdit[]): MassR
   };
 }
 
-// Recipes ------------------------------------------------------------------------------------------------------------
+// Recipes and templates applied to one -------------------------------------------------------------------------------
 
-/** One field step of a fixture recipe: the field, a floor or a ceiling or a date that many years ahead, as shown. */
-type RecipeStep = [field: string, how: "atLeast" | "atMost" | "yearsAhead", shown: number];
+/** A recipe's floors for a wonderkid by age: of each attribute, and of the current ability. */
+const LEAST_BY_AGE: [number, number][] = [[15, 10], [16, 11], [18, 12], [20, 13], [21, 14]];
+const ABILITY_BY_AGE: [number, number][] = [[15, 110], [16, 120], [17, 130], [18, 140], [19, 150], [20, 155], [21, 160]];
 
-/** A value by age: the one beside the first age the player is not older than, and the last one's past the list. */
-const byAge = (age: number, table: [number, number][]) =>
-  (table.find(([oldest]) => age <= oldest) ?? table[table.length - 1])[1];
+const floor = (field: string, atLeast: number): TemplateStep => ({ field, atLeast });
 
-/**
- * The fixture recipes: the keys, ages and steps of the real ones (`RECIPES` in recipes.rs), with their values as the
- * game shows them.
- */
-const RECIPES: (RecipeInfo & {
-  heals?: true;
-  keepsPlaying?: true;
-  steps: (age: number, goalkeeper: boolean) => RecipeStep[];
-})[] = [
+/** The fixture recipes: the keys, ages and steps of the real ones (`RECIPES` in recipes.rs). */
+const RECIPES: RecipeInfo[] = [
   {
     key: "wonderkid",
-    entity: "player",
-    oldest: 21,
-    steps: (age, goalkeeper) => {
-      const least = byAge(age, [[15, 10], [16, 11], [18, 12], [20, 13], [21, 14]]);
-      const ability = byAge(age, [[15, 110], [16, 120], [17, 130], [18, 140], [19, 150], [20, 155], [21, 160]]);
-      const groups = [...(goalkeeper ? GOALKEEPING : TECHNICAL), ...MENTAL, ...PHYSICAL];
-      return [
-        ["potential_ability", "atLeast", 180],
-        ["current_ability", "atLeast", ability],
-        ...groups
-          .filter((key) => key !== "determination")
-          .map((key): RecipeStep => [`attribute.${key}`, "atLeast", least]),
-        ["attribute.determination", "atLeast", 16],
-        ["attribute.consistency", "atLeast", 15],
-        ["attribute.important_matches", "atLeast", 15],
-        ["attribute.injury_proneness", "atMost", 6],
-        ["personality.ambition", "atLeast", 16],
-        ["personality.professionalism", "atLeast", 17],
-        ["personality.pressure", "atLeast", 15],
-      ];
+    template: {
+      name: "",
+      entity: "player",
+      only: [{ field: "age", atMost: 21 }],
+      steps: [
+        floor("potential_ability", 180),
+        { field: "current_ability", atLeastByAge: ABILITY_BY_AGE },
+        { group: "technical", for: "outfield", atLeastByAge: LEAST_BY_AGE },
+        { group: "goalkeeping", for: "goalkeepers", atLeastByAge: LEAST_BY_AGE },
+        { group: "mental", atLeastByAge: LEAST_BY_AGE },
+        { group: "physical", atLeastByAge: LEAST_BY_AGE },
+        floor("attribute.determination", 16),
+        floor("attribute.consistency", 15),
+        floor("attribute.important_matches", 15),
+        { field: "attribute.injury_proneness", atMost: 6 },
+        floor("personality.ambition", 16),
+        floor("personality.professionalism", 17),
+        floor("personality.pressure", 15),
+      ],
     },
   },
   {
     key: "injuryProof",
-    entity: "player",
-    oldest: null,
-    heals: true,
-    steps: () => [
-      ["attribute.injury_proneness", "atMost", 1],
-      ["attribute.natural_fitness", "atLeast", 20],
-      ["attribute.stamina", "atLeast", 15],
-    ],
+    template: {
+      name: "",
+      entity: "player",
+      steps: [
+        { do: "heal" },
+        { field: "attribute.injury_proneness", atMost: 1 },
+        floor("attribute.natural_fitness", 20),
+        floor("attribute.stamina", 15),
+      ],
+    },
   },
   {
     key: "longCareer",
-    entity: "player",
-    oldest: null,
-    keepsPlaying: true,
-    steps: () => [
-      ["contract.expires", "yearsAhead", 3],
-      ["attribute.natural_fitness", "atLeast", 20],
-      ["personality.professionalism", "atLeast", 18],
-    ],
+    template: {
+      name: "",
+      entity: "player",
+      steps: [
+        { do: "keepPlaying" },
+        { field: "contract.expires", yearsAhead: 3 },
+        floor("attribute.natural_fitness", 20),
+        floor("personality.professionalism", 18),
+      ],
+    },
   },
   {
     key: "richClub",
-    entity: "club",
-    oldest: null,
-    steps: () => [
-      ["finance.balance", "atLeast", 500_000_000],
-      ["finance.transfer_budget", "atLeast", 200_000_000],
-      ["finance.total_wage_budget", "atLeast", 6_000_000],
-    ],
+    template: {
+      name: "",
+      entity: "club",
+      steps: [
+        floor("finance.balance", 500_000_000),
+        floor("finance.transfer_budget", 200_000_000),
+        floor("finance.total_wage_budget", 6_000_000),
+      ],
+    },
   },
   {
     key: "topFacilities",
-    entity: "club",
-    oldest: null,
-    steps: () =>
-      ["training", "youth_facilities", "youth_coaching", "youth_recruitment", "corporate"].map(
-        (key): RecipeStep => [`facilities.${key}`, "atLeast", 20],
+    template: {
+      name: "",
+      entity: "club",
+      steps: ["training", "youth_facilities", "youth_coaching", "youth_recruitment", "corporate"].map((key) =>
+        floor(`facilities.${key}`, 20),
       ),
+    },
   },
 ];
 
-/** The recipe last previewed, until it is applied or replaced. */
-let pendingRecipe: RecipePreview | null = null;
+/** The recipe or template last previewed for one, until it is applied or replaced. */
+let pendingOne: TemplatePreview | null = null;
 
-/** `plan_recipe`, with the real command's refusals: nothing is written. */
-function planRecipe(key: string, uid: number): RecipePreview {
+/** `plan_recipe` and `plan_template`: nothing is written. */
+function planOne(template: Template, uid: number): TemplatePreview {
+  const entity = template.entity as Entity;
+  const list: { uid: number; name: string }[] = entity === "player" ? players : entity === "staff" ? staff : clubs;
+  const subject = list.find((one) => one.uid === uid);
+  if (!subject) {
+    throw notFound(entity, uid);
+  }
+  const worked = workOut(template, uid, subject.name);
+  pendingOne = { id: nextMassId++, entity, uid, name: subject.name, ...worked };
+  return pendingOne;
+}
+
+function planRecipe(key: string, uid: number): TemplatePreview {
   const recipe = RECIPES.find((r) => r.key === key);
   if (!recipe) {
     throw failure("recipe.unknown", `there is no recipe ${key}`, { recipe: key });
   }
-  const { entity, oldest } = recipe;
-  const player = entity === "player" ? players.find((p) => p.uid === uid) : undefined;
-  const subject = player ?? (entity === "club" ? clubs.find((c) => c.uid === uid) : undefined);
-  if (!subject) {
-    throw notFound(entity, uid);
-  }
-  const age = player?.age ?? null;
-  if (oldest !== null && age === null) {
-    throw failure("recipe.ageUnknown", "the player's age is not known, and this recipe goes by it", { recipe: key });
-  }
-  if (oldest !== null && age !== null && age > oldest) {
-    const message = `the player is ${age}: this recipe is for players of ${oldest} or younger`;
-    throw failure("recipe.tooOld", message, { recipe: key, age, oldest });
-  }
-  const table = fieldTable(entity);
-  const values = currentValues(entity, uid);
-  const preview: RecipePreview = {
-    id: nextMassId++,
-    recipe: key,
-    entity,
-    uid,
-    name: subject.name,
-    changes: 0,
-    rows: [],
-    kept: [],
-    skipped: [],
-    heals: null,
-    keepsPlaying: null,
-    left: [],
-  };
-  for (const [fieldKey, how, shown] of recipe.steps(age ?? 0, (ratings[uid]?.gk ?? 0) >= 15)) {
-    const field = table.find((f) => f.key === fieldKey);
-    const old: number | undefined = values[fieldKey];
-    if (!field || old === undefined) {
-      const reason = `${fieldKey} cannot be changed here: its record is missing or does not check out`;
-      preview.skipped.push({ uid, name: subject.name, field: fieldKey, reason, code: "edit.noRecord", params: { field: fieldKey } });
-      continue;
-    }
-    let value: number;
-    if (how === "yearsAhead") {
-      // By whole years, keeping its day, until it is that many years after the game's date at least.
-      const until = numberFromDate(plusYears(GAME_DATE, shown));
-      let date = dateFromNumber(old)!;
-      while (numberFromDate(date) < until) {
-        date = plusYears(date, 1);
-      }
-      value = numberFromDate(date);
-    } else {
-      const stored = storedValue(field, shown);
-      value = how === "atLeast" ? Math.max(old, stored) : Math.min(old, stored);
-    }
-    // A value the game already shows as asked stays: an attribute stored as 98 is a 20.
-    if (value === old || (field.scale !== "plain" && shownValue(field, old) === shownValue(field, value))) {
-      preview.kept.push({ field: fieldKey, value: old });
-    } else {
-      preview.rows.push({ uid, name: subject.name, field: fieldKey, old, new: value });
-    }
-  }
-  if (recipe.heals) {
-    const injuries = injuriesOf(uid).length;
-    if (injuries > 0) {
-      preview.heals = injuries;
-    } else {
-      const reason = "the player has no injury to heal";
-      preview.left.push({ step: "heal", reason, code: "heal.notInjured", params: {} });
-    }
-  }
-  if (recipe.keepsPlaying) {
-    const retires = retiresOf(uid);
-    if (retires !== null) {
-      preview.keepsPlaying = { retires };
-    } else {
-      const reason = "the game has not planned the player's retirement, and he already means to play on";
-      preview.left.push({ step: "keepPlaying", reason, code: "retirement.none", params: {} });
-    }
-  }
-  preview.changes = preview.rows.length + Number(preview.heals !== null) + Number(preview.keepsPlaying !== null);
-  pendingRecipe = preview;
-  return preview;
+  return planOne(recipe.template, uid);
 }
 
-/** `apply_recipe`: what the preview showed, logged as one batch. */
-function applyRecipe(id: number): MassReport {
-  if (!pendingRecipe || pendingRecipe.id !== id) {
-    throw failure("recipe.outOfDate", "This preview is out of date. Open the recipe again.");
+/** `apply_template`: what the preview showed, logged as one batch. */
+function applyTemplate(id: number): MassReport {
+  if (!pendingOne || pendingOne.id !== id) {
+    throw failure("recipe.outOfDate", "This preview is out of date. Open it again.");
   }
-  const preview = pendingRecipe;
-  pendingRecipe = null;
+  const preview = pendingOne;
+  pendingOne = null;
   const report: MassReport = { batch: nextMassId++, applied: 0, failed: [] };
   if (preview.heals !== null) {
     healPlayer(preview.uid, report.batch);
@@ -4639,7 +4822,7 @@ function applyRecipe(id: number): MassReport {
     report.applied++;
   }
   const values = preview.rows.map((row): [string, number] => [row.field, row.new]);
-  setValues({ uid: preview.uid, name: preview.name }, values, report, preview.entity);
+  setValues({ uid: preview.uid, name: preview.name }, values, report, preview.entity as Entity);
   return report;
 }
 
@@ -6681,10 +6864,18 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       }
       return [...templateList] as T;
     }
+    case "keep_template":
+      return keepTemplate(args?.template as Template, args?.insteadOf as string | undefined) as T;
+    case "template_text":
+      return templateText(findTemplate(String(args?.name ?? ""))) as T;
+    case "export_template":
+      return exportTemplate(String(args?.name ?? "")) as T;
+    case "read_template":
+      return readTemplate(String(args?.text ?? "")) as T;
     case "plan_template":
-      return planTemplate(String(args?.name ?? ""), Number(args?.uid)) as T;
+      return planOne(findTemplate(String(args?.name ?? "")), Number(args?.uid)) as T;
     case "apply_template":
-      return applyTemplate(String(args?.name ?? ""), Number(args?.uid)) as T;
+      return applyTemplate(Number(args?.id)) as T;
     case "undo_since_mark": {
       const mark = marks.find((m) => m.id === Number(args?.id));
       if (!mark) {
@@ -6705,20 +6896,17 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
       return undefined as T;
     case "plan_mass_edit":
       return planMass(
-        args?.entity as Entity,
         String(args?.query ?? ""),
         (args?.filters ?? {}) as MassFilters,
-        (args?.operations ?? []) as MassOperation[],
+        args?.template as Template,
         args?.uids as number[] | undefined,
       ) as T;
     case "apply_mass_edit":
       return applyMass(Number(args?.id)) as T;
     case "recipes":
-      return RECIPES.map(({ key, entity, oldest }) => ({ key, entity, oldest })) as T;
+      return RECIPES as T;
     case "plan_recipe":
       return planRecipe(String(args?.recipe ?? ""), Number(args?.uid)) as T;
-    case "apply_recipe":
-      return applyRecipe(Number(args?.id)) as T;
     case "typical_attributes":
       return typicalAttributes(Number(args?.uid), String(args?.position), Number(args?.ability)) as T;
     case "apply_values":

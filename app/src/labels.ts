@@ -206,6 +206,7 @@ export const changesText = strings.changes;
 
 /** Mass editing: the button in the toolbar of a list and the dialog it opens. */
 export const massEditText = strings.massEdit;
+export const templateText = strings.templates;
 
 /** Exporting players to a file: the button and the dialog. */
 export const exportText = strings.export;

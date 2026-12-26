@@ -413,10 +413,9 @@ export async function run({ app, report, probe }) {
 
   // A mass edit over the list plans for the clubs it shows, every match and not only the rows on screen.
   const plan = await app.must("plan_mass_edit", {
-    entity: "club",
     query: "",
     filters: { clubFilter: { nation: club.nation, leagueUid: club.leagueUid } },
-    operations: [{ field: "reputation", operation: { op: "add", amount: 1 } }],
+    template: { entity: "club", steps: [{ field: "reputation", add: 1 }] },
   });
   report.check("a mass edit over the filtered list plans for those clubs", plan.targets === byLeague.total,
     `${plan.targets} of ${byLeague.total}`);

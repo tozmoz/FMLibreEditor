@@ -37,13 +37,11 @@ import type {
   LoggedChange,
   MarkInfo,
   MassFilters,
-  MassOperation,
   MassPreview,
   MassReport,
   MatchDay,
   NextMatch,
   RecipeInfo,
-  RecipePreview,
   MovePreview,
   MoveTerms,
   NameKind,
@@ -60,7 +58,8 @@ import type {
   TeamFreeze,
   TeamReport,
   Template,
-  TemplatePlan,
+  TemplatePreview,
+  ExportReport,
   TieKind,
   TypicalShape,
 } from "./types";
@@ -373,18 +372,12 @@ export function numberFromIso(text: string): number | null {
 }
 
 /**
- * Works out a mass edit: `operations` on every player, member of staff or club that `query` and the entity's
- * filter in `filters` select, from the values the game holds now; with `uids`, only those of them with these UIDs (the
- * rows picked or in view in the list). Nothing is written until `applyMassEdit`.
+ * Works out a mass edit: `template` on every player, member of staff or club that `query` and the filter of its kind of
+ * thing select and its conditions are for, from the values the game holds now; with `uids`, only those of them with
+ * these UIDs (the rows picked or in view in the list). Nothing is written until `applyMassEdit`.
  */
-export const planMassEdit = (
-  entity: Entity,
-  query: string,
-  filters: MassFilters,
-  operations: MassOperation[],
-  uids?: readonly number[],
-) => call<MassPreview>("plan_mass_edit", { entity, query, filters, operations, uids });
-
+export const planMassEdit = (query: string, filters: MassFilters, template: Template, uids?: readonly number[]) =>
+  call<MassPreview>("plan_mass_edit", { query, filters, template, uids });
 /** Writes the mass edit previewed as `id`, exactly as shown; each change only if the value is still the one previewed. */
 export const applyMassEdit = (id: number) => call<MassReport>("apply_mass_edit", { id });
 
@@ -406,12 +399,9 @@ export function recipes(): Promise<RecipeInfo[]> {
 
 /**
  * Works out the recipe `recipe` for the player or club `uid` from the values the game holds now. Nothing is written
- * until `applyRecipe`; a recipe that is not for him (a wonderkid older than 21) is refused, and the error says why.
+ * until `applyTemplate`.
  */
-export const planRecipe = (recipe: string, uid: number) => call<RecipePreview>("plan_recipe", { recipe, uid });
-
-/** Writes the recipe previewed as `id`, exactly as shown, as one batch that `undoBatch` takes back. */
-export const applyRecipe = (id: number) => call<MassReport>("apply_recipe", { id });
+export const planRecipe = (recipe: string, uid: number) => call<TemplatePreview>("plan_recipe", { recipe, uid });
 
 /** What players of `position` close to the ability and the age look like, as the player `uid` is; null with none. */
 export const typicalAttributes = (uid: number, position: string, ability: number, age: number | null) =>
@@ -455,11 +445,24 @@ export const saveTemplate = (name: string, ids: number[]) => call<Template[]>("s
 /** Deletes the template `name`; the templates left. */
 export const deleteTemplate = (name: string) => call<Template[]>("delete_template", { name });
 
-/** What writing the template `name` to `uid` would do, from the values the game holds now. Nothing is written. */
-export const planTemplate = (name: string, uid: number) => call<TemplatePlan>("plan_template", { name, uid });
+/** Keeps `template`, as an edit of the one called `insteadOf` or as a new one; the templates after it. */
+export const keepTemplate = (template: Template, insteadOf?: string) =>
+  call<Template[]>("keep_template", { template, insteadOf });
 
-/** Writes the template `name` to `uid`, each value as a change of its own. */
-export const applyTemplate = (name: string, uid: number) => call<ApplyReport>("apply_template", { name, uid });
+/** The template `name` as the text to share it as. */
+export const sharedTemplate = (name: string) => call<string>("template_text", { name });
+
+/** Writes the template `name` to a file in the exports folder. */
+export const exportTemplate = (name: string) => call<ExportReport>("export_template", { name });
+
+/** The template in `text`, a file or a message someone shared: checked, not kept. */
+export const readTemplate = (text: string) => call<Template>("read_template", { text });
+
+/** What applying the template `name` to `uid` would do, from the values the game holds now. Nothing is written. */
+export const planTemplate = (name: string, uid: number) => call<TemplatePreview>("plan_template", { name, uid });
+
+/** Writes the recipe or template previewed as `id`, exactly as shown, as one batch that `undoBatch` takes back. */
+export const applyTemplate = (id: number) => call<MassReport>("apply_template", { id });
 
 /**
  * Checks that the player `uid` can move to the club `club` on `terms`, and names both clubs. Nothing is written;

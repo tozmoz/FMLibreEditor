@@ -111,10 +111,9 @@ export async function run({ app, report, probe }) {
   const sample = page.rows;
   const before = sample.map((p) => probe.get("player", p.uid, [FIELD])[FIELD]);
   const preview = await app.must("plan_mass_edit", {
-    entity: "player",
     query: "",
     filters: { playerFilter: { clubUid: club.uid } },
-    operations: [{ field: FIELD, operation: { op: "addYears", years: 1 } }],
+    template: { entity: "player", steps: [{ field: FIELD, addYears: 1 }] },
   });
   report.check(`plans a year more on ${club.name}'s contracts`,
     preview.changes > 0 && preview.rows.every((row) => row.new === plusYears(row.old, 1)),

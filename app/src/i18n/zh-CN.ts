@@ -8,7 +8,6 @@ import type {
   ExportEntity,
   ExportFormat,
   GraphicsCounts,
-  MassOperationKind,
   MassPreview,
   OpportunityKind,
   PlayerSort,
@@ -16,6 +15,7 @@ import type {
   StaffSort,
   Storefront,
 } from "../types";
+import type { OperationKind } from "../massDraft";
 import type { Strings } from "./en";
 import { fieldName } from "./fieldNames";
 import { reasonText } from "./reasons";
@@ -123,6 +123,8 @@ const UNSUPPORTED: Partial<Record<string, string>> = {
   "it is changed one person at a time": "只能逐个人修改",
   "the new value is not one of the game's own records of that kind": "新值不是游戏中该类型的已有记录",
   "the in-game date is not known": "无法得知游戏内日期",
+  "the player's age is not known": "不知道球员的年龄",
+  "the template has no value for his age": "模板没有适用于他这个年龄的值",
 };
 
 /** What to do once the game's data moved under the editor. */
@@ -160,6 +162,14 @@ const errors: ErrorTexts = {
   "template.empty": () => "所选改动中没有可存入模板的值。",
   "template.mixed": () => "一个模板只存一类对象的值。请只选球员、只选职员或只选俱乐部的改动。",
   "template.full": () => "没有空间存放更多模板。请先删除一个。",
+  "template.taken": (p) => `已有名为“${p.name}”的模板。`,
+  "template.notOne": () => "这不是 FMLibreEditor 的模板。",
+  "template.step": (p) => `无法读取模板的第 ${p.number} 项改动。`,
+  "template.condition": (p) =>
+    `${p.field === "age" ? "年龄" : field(p.field)}的条件需要最小值或最大值，且最小值在前。`,
+  "template.tooLong": (p) => `一个模板最多包含 ${p.steps} 项改动和 ${p.conditions} 个条件。`,
+  "template.none": (p) => `没有名为“${p.name}”的模板。`,
+  "recipe.outOfDate": () => "此预览已过期。请重新打开。",
   "freezer.limits": (p) =>
     `界限须按顺序排列，且在 ${p.min} 到 ${p.max} 之间。`,
   "freezer.until": () => `那一天已经过去了。`,
@@ -328,9 +338,6 @@ const errors: ErrorTexts = {
 
   // Mass edits and exports
   "mass.noOperations": () => "请至少选择一个要修改的字段。",
-  "recipe.tooOld": (p) => `该球员 ${p.age} 岁：此配方适用于 ${p.oldest} 岁或以下的球员。`,
-  "recipe.ageUnknown": () => "不知道该球员的年龄，而此配方需要按年龄计算。",
-  "recipe.outOfDate": () => "此预览已过期。请重新打开配方。",
   "mass.outOfDate": () => "此预览已过期。请重新生成批量编辑的预览。",
   "mass.tooMany": (p) => `共有 ${p.count} 个结果。批量编辑一次最多处理 ${p.limit} 个，请缩小搜索或筛选范围。`,
   "export.noFolder": () => "没有可导出到的文件夹。",
@@ -2411,13 +2418,22 @@ export const zhCN: Strings = {
     row: (position: number) => `第 ${position} 项改动`,
     field: "字段",
     operation: "操作",
-    operations: { set: "设为", add: "增加", scale: "按百分比缩放", addYears: "增加年数" } satisfies Record<
-      MassOperationKind["op"],
-      string
-    >,
-    /** The name of the value input, by operation. */
-    values: { set: "数值", add: "数量", scale: "百分比", addYears: "年数" } satisfies Record<MassOperationKind["op"], string>,
-    /** Hover text of the amount of an Add. */
+    operations: {
+      set: "设为",
+      add: "增加",
+      percent: "按百分比缩放",
+      atLeast: "至少",
+      atMost: "至多",
+      addYears: "增加年数",
+    } satisfies Record<OperationKind, string>,
+    values: {
+      set: "数值",
+      add: "数量",
+      percent: "百分比",
+      atLeast: "数值",
+      atMost: "数值",
+      addYears: "年数",
+    } satisfies Record<OperationKind, string>,
     addTitle: "按显示值加到每个数值上；输入负数则会减去相应数值。",
     /** The same for a percentage: the amount is in percentage points, not a percent of the value (that is Scale). */
     addPointsTitle: "为每个百分比值增加百分点（例如 70% 加 10 得到 80%）；输入负数则会减少。",
@@ -2439,10 +2455,10 @@ export const zhCN: Strings = {
     yearsDateOnly: "只有日期可以按年数调整",
     addField: "添加字段",
     /** Hover text of Add a field when the rows are full; `max` is how many fields one mass edit changes. */
-    addFieldFull: (max: number) => `每次批量编辑最多可修改 ${max} 个字段`,
+    addFieldFull: (max) => `一次最多 ${max} 个字段`,
     remove: "移除此字段",
     /** Hover text of Remove on the only row. */
-    removeLast: "批量编辑至少需要一个字段",
+    removeLast: "至少需要一个字段",
 
     // The preview
     preview: "预览",
@@ -4189,7 +4205,6 @@ export const zhCN: Strings = {
       richClub: "余额、转会预算和工资预算提高到最富有俱乐部的水平。",
       topFacilities: "五项设施全部改为 20。",
     },
-    tooOld: (oldest: number) => `适用于 ${oldest} 岁或以下的球员`,
     command: (recipe: string) => `配方：${recipe}`,
     working: "正在计算改动…",
     summary: (changes: number, kept: number, left: number) =>
@@ -4204,15 +4219,91 @@ export const zhCN: Strings = {
     undo: "撤销本次配方",
     undoTitle: "将本次配方改动的内容全部写回游戏。",
     templates: "模板",
-    template: "模板",
-    templateValues: (count: number) => `${format(count)} 个值`,
     templateNow: "当前",
     templateAfter: "之后",
-    templateTable: "模板将写入的值",
-    templateNothing: "无需写入：这些值已经相同。",
-    deleteTemplate: "删除模板",
     cancel: "取消",
-    templateApplied: (written: number, refused: number) => `已写入 ${format(written)} 个值，${format(refused)} 个被拒绝`,
+  },
+
+  templates: {
+    title: "模板",
+    note: "你自己的改动组合，可用于一人或多人。",
+    command: "模板…",
+    edit: "编辑模板…",
+    name: "名称",
+    for: "适用于",
+    kinds: { player: "球员", staff: "职员", club: "俱乐部" },
+    actionsColumn: "操作",
+    copy: "复制",
+    copied: "已复制",
+    exported: (file: string) => `已保存到 ${file}`,
+    delete: (name: string) => `删除 ${name}`,
+    confirmDelete: (name: string) => `删除“${name}”？`,
+    deleteConfirm: "删除",
+    empty: "还没有模板。",
+    create: "新建模板",
+    import: "导入…",
+    newTitle: "新建模板",
+    saveBlocked: "填写名称和所有值后才能保存",
+    back: "返回",
+    discard: "放弃更改？",
+    discardConfirm: "放弃",
+    importTitle: "导入模板",
+    paste: "在此粘贴模板",
+    chooseFile: "选择文件…",
+    read: "读取",
+    startFrom: "基于",
+    nothing: "空白",
+    mine: "我的模板",
+    recipes: "配方",
+    saveAs: "另存为模板…",
+    teamMassTitle: "修改本队球员的数值，先预览",
+    wholeGroups: "整组",
+    actions: "动作",
+    groups: {
+      technical: "全部技术属性",
+      goalkeeping: "全部守门属性",
+      mental: "全部精神属性",
+      physical: "全部身体属性",
+      coaching: "全部执教属性",
+      knowledge: "全部知识属性",
+      medical: "全部医疗属性",
+    },
+    actionNames: { heal: "治愈伤病", keepPlaying: "阻止退役" },
+    onlyThose: "仅限满足以下条件者",
+    addCondition: "添加条件",
+    age: "年龄",
+    conditionRow: (position: number) => `条件 ${position}`,
+    howLabel: "比较方式",
+    how: { atLeast: "至少", atMost: "至多", between: "介于" },
+    least: "最小值",
+    most: "最大值",
+    removeCondition: "移除此条件",
+    betweenOrder: "第一个值不能大于第二个值",
+    keepBetter: "保留更好的数值",
+    keepBetterTip: "会让数值变差的改动不会执行。",
+    words: {
+      set: (what: string, value: string) => `${what} ${value}`,
+      add: (what: string, amount: string) => `${what} ${amount}`,
+      percent: (what: string, percent: string) => `${what}：现值的 ${percent}%`,
+      atLeast: (what: string, value: string) => `${what}至少 ${value}`,
+      atMost: (what: string, value: string) => `${what}至多 ${value}`,
+      between: (what: string, least: string, most: string) => `${what} ${least} 至 ${most}`,
+      byAge: (what: string, least: string, most: string) => `${what}按年龄至少 ${least} 至 ${most}`,
+      addYears: (what: string, years: number) => `${what} ${years < 0 ? "−" : "+"}${format(Math.abs(years))} 年`,
+      yearsAhead: (what: string, years: number) => `${what}至少往后 ${format(years)} 年`,
+      forWho: {
+        goalkeepers: (what: string) => `${what}（门将）：`,
+        outfield: (what: string) => `${what}（非门将球员）：`,
+      },
+    },
+    notFor: (name: string) => `不适用于${name}。`,
+    unmet: (condition: string, value: string) => `${condition}（${value}）`,
+    meet: (entity: Entity, matching: number, total: number) =>
+      `${format(total)} ${{ player: "名球员", staff: "名职员", club: "家俱乐部" }[entity]}中有 ${format(matching)} 个符合条件。`,
+    tableLabel: "模板将做出的改动",
+    leftLabel: "模板保持不变的项目",
+    undo: "撤销此模板",
+    undoTitle: "将此模板改动的内容全部写回游戏",
   },
 
   shaping: {

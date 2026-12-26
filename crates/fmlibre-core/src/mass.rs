@@ -8,11 +8,17 @@ use serde::{Deserialize, Serialize};
 
 use crate::coded::Coded;
 use crate::date::FmDate;
-use crate::edit::{EditError, Field, Kind, Target};
+use crate::edit::{EditError, Field, Kind, OTHER_CLASS, Target};
 use crate::session::Session;
 
 /// The most years an Add years moves a date, either way; also the most a contract is extended by at once.
 pub const MOST_YEARS: i64 = 50;
+
+/// The most hundredths a Scale multiplies by.
+const MOST_PERCENT: i64 = 1_000;
+
+/// Why a mass edit does not change a field that has a value of its own for each (a squad number).
+pub(crate) const ONE_AT_A_TIME: &str = "it is changed one person at a time";
 
 /// What to do with a field's value. Values are as stored.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -39,12 +45,22 @@ pub enum Operation {
 }
 
 impl Operation {
-    /// Whether the operation suits `field`: dates can only be set or moved by years, only dates are moved by years, and
-    /// a value set must be one the field takes.
+    /// Whether a mass edit may do the operation to `field`: one it changes, and that the operation suits (see
+    /// [`Operation::fits`]).
     pub fn check(self, field: &Field) -> Result<(), EditError> {
+        if !field.mass {
+            return Err(EditError::Unsupported { field: field.key.clone(), reason: ONE_AT_A_TIME });
+        }
+        self.fits(field)
+    }
+
+    /// Whether the operation suits `field`: dates can only be set or moved by years, only dates are moved by years, a
+    /// value set must be one the field takes, and one of the game's objects is no value to give to others.
+    pub(crate) fn fits(self, field: &Field) -> Result<(), EditError> {
         match self {
-            _ if !field.mass => {
-                Err(EditError::Unsupported { field: field.key.clone(), reason: "it is changed one person at a time" })
+            // One of the game's objects is where it is in this save alone.
+            _ if field.kind == Kind::Pointer => {
+                Err(EditError::Unsupported { field: field.key.clone(), reason: OTHER_CLASS })
             }
             Operation::Set { value }
             | Operation::AtMost { value }
@@ -62,6 +78,9 @@ impl Operation {
             }
             Operation::AddYears { .. } | Operation::AtLeastByYears { .. } if field.kind != Kind::Date => {
                 Err(EditError::Unsupported { field: field.key.clone(), reason: "only a date can be moved by years" })
+            }
+            Operation::Scale { percent } if !(1..=MOST_PERCENT).contains(&percent) => {
+                Err(EditError::OutOfRange { field: field.key.clone(), value: percent, min: 1, max: MOST_PERCENT })
             }
             Operation::AddYears { years } if !(-MOST_YEARS..=MOST_YEARS).contains(&years) => {
                 Err(EditError::OutOfRange { field: field.key.clone(), value: years, min: -MOST_YEARS, max: MOST_YEARS })

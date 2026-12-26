@@ -198,7 +198,7 @@ export function AttributeActions({
         {entity === "player" ? (
           <RecipeMenu entity="player" uid={uid} name={details.name} age={details.age} player={details} />
         ) : (
-          <RecipeMenu entity="staff" uid={uid} name={details.name} />
+          <RecipeMenu entity="staff" uid={uid} name={details.name} age={details.age} />
         )}
       </div>
       {/* A live region that is always there, so that it is read out when it fills; it takes no room while empty. */}

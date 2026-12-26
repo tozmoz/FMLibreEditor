@@ -427,10 +427,9 @@ async function newgens(app, report, c, rows) {
     report.skip("a mass edit over the promising newgens", `no newgen has a potential of ${PROMISING} or more`);
   } else {
     const plan = await app.must("plan_mass_edit", {
-      entity: "player",
       query: "",
       filters: { playerFilter: promising },
-      operations: [{ field: "potential_ability", operation: { op: "atMost", value: PROMISING } }],
+      template: { entity: "player", steps: [{ field: "potential_ability", atMost: PROMISING }] },
     });
     report.check(`a mass edit over the newgens of ${PROMISING} PA or more plans for each of them`,
       plan.targets === many.total, `${plan.targets} of ${many.total}`);

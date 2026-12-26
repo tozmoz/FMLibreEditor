@@ -1835,6 +1835,19 @@ input::placeholder {
   width: min(640px, 100%);
 }
 
+/* A template's changes in words under its name, which may be long; and the conditions someone does not meet. */
+.recipe-note {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.recipe-unmet {
+  margin: 0;
+  padding-left: 18px;
+}
+
 .recipe-changes td:first-child,
 .recipe-changes th:first-child {
   width: 50%;
@@ -5137,6 +5150,55 @@ button.destroy[aria-disabled="true"]:hover {
   grid-template-columns: minmax(12rem, 1.7fr) minmax(8rem, 0.8fr) minmax(10rem, 1fr) auto;
   align-items: center;
   gap: 4px 10px;
+}
+
+.mass-row :is(.mass-remove) {
+  grid-column: -2 / -1;
+}
+
+/* A change the form cannot make: a line of text in place of its inputs. */
+.mass-fixed {
+  grid-column: 1 / -2;
+}
+
+/* The conditions, over the changes they are about. */
+.mass-conditions {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.mass-conditions .mass-scope-note {
+  margin: 0 0 -4px;
+}
+
+.mass-keep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin-top: 10px;
+}
+
+.mass-keep input {
+  accent-color: var(--accent);
+}
+
+/* Start from, the first line of a form. */
+.mass-start.shape-fields {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.mass-start select {
+  min-width: 14rem;
+}
+
+.mass-form-foot .template-saved {
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .mass-row select,
@@ -12568,7 +12630,8 @@ button.link-button:is(:hover, :focus-visible):not(:disabled) {
 }
 
 /* Freeze by attribute and the list of all freezes (see FreezeRulesDialog.tsx and FreezesDialog.tsx). */
-.modal.freezes-dialog {
+.modal.freezes-dialog,
+.modal.templates-dialog {
   width: min(760px, 100%);
 }
 
@@ -12600,7 +12663,8 @@ button.link-button:is(:hover, :focus-visible):not(:disabled) {
   margin: 0;
 }
 
-.freezes-dialog .mass-table-wrap {
+.freezes-dialog .mass-table-wrap,
+.templates-dialog .mass-table-wrap {
   max-height: 50vh;
 }
 
@@ -12615,6 +12679,69 @@ button.link-button:is(:hover, :focus-visible):not(:disabled) {
 
 .freeze-line-held {
   display: block;
+}
+
+/* The templates: the name takes what room there is, with its changes in one line under it. */
+.templates-name {
+  width: 100%;
+  max-width: 0;
+}
+
+.templates-line {
+  display: block;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.templates-none {
+  margin: 0;
+}
+
+.mass-grid.templates-grid .freeze-remove {
+  white-space: nowrap;
+}
+
+.freeze-remove > .link-button + .link-button,
+.freeze-remove > .link-button + .icon-button {
+  margin-left: 8px;
+}
+
+.template-head.shape-fields {
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.template-head label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.template-head input[name="name"] {
+  width: 18rem;
+}
+
+.template-import {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.template-import textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--field);
+  color: var(--text);
+  font-family: monospace;
+  font-size: 12.5px;
+  resize: vertical;
 }
 
 .freeze-remove {

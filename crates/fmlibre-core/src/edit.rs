@@ -119,7 +119,15 @@ impl Kind {
 const POINTERS: RangeInclusive<i64> = 0x1_0000..=0x7FFF_FFFF_FFFF;
 
 /// Why a pointer field refuses a new value; the app has the words in Turkish and Spanish too.
-const OTHER_CLASS: &str = "the new value is not one of the game's own records of that kind";
+pub(crate) const OTHER_CLASS: &str = "the new value is not one of the game's own records of that kind";
+
+/// The attributes of a player that are at their best at 1, not at 20.
+const LOWER_IS_BETTER: [&str; 2] = ["attribute.injury_proneness", "attribute.dirtiness"];
+
+/// Whether the attribute `key` is at its best at 1, not at 20.
+pub fn lower_is_better(key: &str) -> bool {
+    LOWER_IS_BETTER.contains(&key)
+}
 
 /// How the game shows a stored value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

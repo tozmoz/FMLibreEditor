@@ -3,36 +3,39 @@
 // select, or of a club's whole staff from its Staff tab: it previews exactly what would be written, applies it, and can
 // undo it.
 
-import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { ChangesForm, freshRow, StartFrom, useStarts } from "./ChangesForm";
 import { valueText } from "./editDraft";
 import {
   applyMassEdit,
   changeLog,
-  isoFromNumber,
   isStoredFiner,
+  keepTemplate,
   planMassEdit,
   shownValue,
   undoBatch,
 } from "./editing";
 import { fieldTable } from "./fieldTables";
-import { currencySymbol, describeError } from "./format";
-import { changesText, editText, fieldLabel, massEditText as text, profileText, valueChange } from "./labels";
+import { describeError, formatDate, formatNumber } from "./format";
+import {
+  changesText,
+  fieldLabel,
+  massEditText as text,
+  profileText,
+  templateText,
+  valueChange,
+} from "./labels";
 import type { ListState } from "./ListBrowser";
 import {
-  groupFields,
-  inputRange,
-  judgeRow,
+  draftOf,
+  EMPTY_DRAFT,
   MASS_LIMIT,
-  MAX_OPERATIONS,
-  operationKinds,
+  templateOf,
   undoFailureLines,
-  type FieldGroup,
-  type OperationDraft,
-  type OperationKind,
-  type RowVerdict,
+  type TemplateDraft,
 } from "./massDraft";
-import type { EditField, Entity, LoggedChange, MassFilters, MassPreview, MassReport } from "./types";
+import type { EditField, Entity, LoggedChange, MassFilters, MassPreview, MassReport, Template } from "./types";
 import { useModal } from "./useModal";
 import { askToLeave, EditorContext } from "./useProfileEditing";
 
@@ -53,6 +56,8 @@ export interface MassScope {
    * list's search and filters.
    */
   club?: string;
+  /** The team whose players it is, from its squad's menu (`picked` has their UIDs): the dialog names it. */
+  team?: string;
   /**
    * The UIDs of the rows picked in the list, or of those its row menu was opened for: while there are some, the dialog
    * offers them, and opens for them.
@@ -160,6 +165,8 @@ interface UndoOutcome {
 interface Previewed {
   data: MassPreview;
   key: string;
+  /** Whether it had conditions: the summary then says how many meet them. */
+  conditional: boolean;
 }
 
 export function MassEditDialog({ entity, scope, onClose }: { entity: Entity; scope: MassScope; onClose: () => void }) {
@@ -170,15 +177,15 @@ export function MassEditDialog({ entity, scope, onClose }: { entity: Entity; sco
   const summary = useRef<HTMLParagraphElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
   const result = useRef<HTMLDivElement>(null);
-  const nextId = useRef(1);
   const alive = useRef(true);
   const running = useRef(false);
-  // A selector for the control that takes focus once the next render is on screen (e.g. the new row's field select).
-  const pendingFocus = useRef<string | null>(null);
+  // Whether the first row's field select is still to take focus, once it is on screen.
+  const focusFirst = useRef(false);
 
   const [fields, setFields] = useState<EditField[] | null>(null);
   const [fieldsError, setFieldsError] = useState<string | null>(null);
-  const [rows, setRows] = useState<OperationDraft[]>([]);
+  const [draft, setDraft] = useState<TemplateDraft>(EMPTY_DRAFT);
+  const starts = useStarts(entity);
   const [busy, setBusy] = useState<Busy | null>(null);
   const [preview, setPreview] = useState<Previewed | null>(null);
   const [report, setReport] = useState<MassReport | null>(null);
@@ -204,21 +211,23 @@ export function MassEditDialog({ entity, scope, onClose }: { entity: Entity; sco
     };
   }, []);
 
-  // The field table of the list's kind of entity, without the fields a mass edit may not change (`mass: false`, such as
-  // a squad number, which is changed one player at a time): one row to start with, for its first field.
+  // One row to start with, for the first field a mass edit may change (`mass: false`, such as a squad number, which is
+  // changed one player at a time).
+  const startBlank = (table: readonly EditField[]) => {
+    const row = freshRow(table, new Set());
+    setDraft({ ...EMPTY_DRAFT, rows: row ? [row] : [] });
+  };
+
   useEffect(() => {
     let cancelled = false;
     fieldTable(entity).then(
-      (all) => {
+      (table) => {
         if (cancelled) {
           return;
         }
-        const table = all.filter((field) => field.mass);
         setFields(table);
-        if (table.length > 0) {
-          setRows([{ id: nextId.current++, field: table[0].key, kind: "set", text: "" }]);
-          pendingFocus.current = ".mass-field";
-        }
+        startBlank(table);
+        focusFirst.current = true;
       },
       (e) => {
         if (!cancelled) {
@@ -231,11 +240,13 @@ export function MassEditDialog({ entity, scope, onClose }: { entity: Entity; sco
     };
   }, [entity]);
 
-  // Focus that was asked for while the rows changed.
   useEffect(() => {
-    if (pendingFocus.current !== null) {
-      dialog.current?.querySelector<HTMLElement>(pendingFocus.current)?.focus();
-      pendingFocus.current = null;
+    if (focusFirst.current) {
+      const select = dialog.current?.querySelector<HTMLElement>(".mass-field");
+      if (select) {
+        select.focus();
+        focusFirst.current = false;
+      }
     }
   });
 
@@ -271,54 +282,13 @@ export function MassEditDialog({ entity, scope, onClose }: { entity: Entity; sco
 
   // The rows --------------------------------------------------------------------------------------------------------
 
-  const used = new Set(rows.map((row) => row.field));
-  const verdicts: RowVerdict[] = rows.map((row) => {
-    const field = byKey.get(row.field);
-    return field ? judgeRow(field, row.kind, row.text) : { ok: false, message: null };
-  });
-  const operations = verdicts.flatMap((verdict) => (verdict.ok ? [verdict.operation] : []));
-  const complete = rows.length > 0 && operations.length === rows.length;
+  // What the form stands for, once every row and condition can be applied.
+  const template = fields === null ? null : templateOf(draft, entity, "", fields);
+  const complete = template !== null;
   // What the rows say and whom they are for, so that a preview is applicable only for them as they are.
-  const draftKey = JSON.stringify([target, rows.map(({ field, kind, text: typed }) => [field, kind, typed.trim()])]);
+  const draftKey = JSON.stringify([target, template]);
   const previewed = preview !== null && preview.key === draftKey ? preview.data : null;
   const current = applied ? null : previewed;
-
-  const change = (id: number, edit: (row: OperationDraft) => OperationDraft) =>
-    setRows((old) => old.map((row) => (row.id === id ? edit(row) : row)));
-
-  const setField = (id: number, key: string) =>
-    change(id, (row) => {
-      // A date is set in a date input or moved by years; anything else takes the other operations. An operation the new
-      // field does not offer becomes Set, and between a date and a number the text does not carry over.
-      const field = byKey.get(key);
-      const wasDate = byKey.get(row.field)?.kind === "date";
-      const isDate = field?.kind === "date";
-      const kind = field === undefined || operationKinds(field).includes(row.kind) ? row.kind : "set";
-      return { ...row, field: key, kind, text: wasDate === isDate ? row.text : "" };
-    });
-  // The same number means something else for another operation: it is typed again.
-  const setKind = (id: number, kind: OperationKind) => change(id, (row) => ({ ...row, kind, text: "" }));
-  const setText = (id: number, typed: string) => change(id, (row) => ({ ...row, text: typed }));
-
-  const addRow = () => {
-    const free = fields?.find((field) => !used.has(field.key));
-    if (free === undefined || rows.length >= MAX_OPERATIONS) {
-      return;
-    }
-    const id = nextId.current++;
-    setRows((old) => [...old, { id, field: free.key, kind: "set", text: "" }]);
-    pendingFocus.current = `[data-row="${id}"] .mass-field`;
-  };
-
-  const removeRow = (id: number) => {
-    const index = rows.findIndex((row) => row.id === id);
-    const neighbour = rows[index + 1] ?? rows[index - 1];
-    if (neighbour === undefined) {
-      return;
-    }
-    setRows((old) => old.filter((row) => row.id !== id));
-    pendingFocus.current = `[data-row="${neighbour.id}"] .mass-field`;
-  };
 
   // The calls ---------------------------------------------------------------------------------------------------------
 
@@ -345,12 +315,12 @@ export function MassEditDialog({ entity, scope, onClose }: { entity: Entity; sco
   };
 
   const showPreview = () =>
-    complete &&
+    template !== null &&
     run("preview", async () => {
       try {
-        const data = await planMassEdit(entity, scope.query, scope.filters, operations, targetUids);
+        const data = await planMassEdit(scope.query, scope.filters, template, targetUids);
         if (alive.current) {
-          setPreview({ data, key: draftKey });
+          setPreview({ data, key: draftKey, conditional: (template.only?.length ?? 0) > 0 });
         }
       } catch (e) {
         if (alive.current) {
@@ -410,8 +380,8 @@ export function MassEditDialog({ entity, scope, onClose }: { entity: Entity; sco
       ? text.scopeNone(entity)
       : count > MASS_LIMIT
         ? text.scopeTooMany(entity, count, MASS_LIMIT)
-        : scope.club !== undefined
-          ? text.scopeClub(entity, count, scope.club)
+        : (scope.club ?? scope.team) !== undefined
+          ? text.scopeClub(entity, count, scope.club ?? scope.team ?? "")
           : target === "picked"
             ? text.scopePicked(entity, count)
             : target === "view"
@@ -488,7 +458,7 @@ export function MassEditDialog({ entity, scope, onClose }: { entity: Entity; sco
             </p>
           )}
 
-          {!blocked && fields !== null && rows.length > 0 && (
+          {!blocked && fields !== null && draft.rows.length > 0 && (
             <>
               <form
                 className="mass-form"
@@ -499,47 +469,20 @@ export function MassEditDialog({ entity, scope, onClose }: { entity: Entity; sco
                 }}
               >
                 <fieldset className="mass-fields" disabled={busy !== null || applied} aria-label={text.fieldsLabel}>
-                  <div className="mass-rows">
-                    {rows.map((row, index) => {
-                      const field = byKey.get(row.field);
-                      if (field === undefined) {
-                        return null;
+                  <StartFrom
+                    saved={starts.saved}
+                    offered={starts.offered}
+                    onPick={(picked) => {
+                      if (picked === null) {
+                        startBlank(fields);
+                      } else {
+                        setDraft(draftOf(picked, fields));
                       }
-                      return (
-                        <OperationRow
-                          key={row.id}
-                          entity={entity}
-                          position={index + 1}
-                          draft={row}
-                          field={field}
-                          groups={groupFields(
-                            entity,
-                            fields.filter((offered) => offered.key === row.field || !used.has(offered.key)),
-                          )}
-                          verdict={verdicts[index]}
-                          canRemove={rows.length > 1}
-                          onField={setField}
-                          onKind={setKind}
-                          onText={setText}
-                          onRemove={removeRow}
-                        />
-                      );
-                    })}
-                  </div>
-                  <div className="mass-form-foot">
-                    <button
-                      type="button"
-                      className="mass-add"
-                      disabled={rows.length >= MAX_OPERATIONS}
-                      data-tip={rows.length >= MAX_OPERATIONS ? text.addFieldFull(MAX_OPERATIONS) : undefined}
-                      onClick={addRow}
-                    >
-                      <svg viewBox="0 0 20 20" aria-hidden="true">
-                        <path d="M10 4v12M4 10h12" />
-                      </svg>
-                      {text.addField}
-                    </button>
+                    }}
+                  />
+                  <ChangesForm entity={entity} fields={fields} draft={draft} onChange={setDraft}>
                     <span className="mass-hint">{complete ? "" : text.previewBlocked}</span>
+                    <SaveAsTemplate template={template} />
                     <button
                       ref={previewButton}
                       type="submit"
@@ -549,13 +492,13 @@ export function MassEditDialog({ entity, scope, onClose }: { entity: Entity; sco
                     >
                       {busy === "preview" ? text.previewing : text.preview}
                     </button>
-                  </div>
+                  </ChangesForm>
                 </fieldset>
               </form>
 
               {/* A live region that is always there, so that it is read out when the preview fills it. */}
               <p ref={summary} className="mass-summary" role="status">
-                {previewed ? text.summary(entity, previewed) : ""}
+                {previewed ? summaryText(entity, previewed, preview?.conditional === true) : ""}
               </p>
               {current !== null && <PreviewTable entity={entity} preview={current} fields={byKey} />}
               {current !== null && current.skippedCount > 0 && <SkippedList entity={entity} preview={current} />}
@@ -629,144 +572,101 @@ export function MassEditDialog({ entity, scope, onClose }: { entity: Entity; sco
   );
 }
 
-interface OperationRowProps {
-  entity: Entity;
-  /** The row's place in the list, from 1. */
-  position: number;
-  draft: OperationDraft;
-  /** The field the row is for. */
-  field: EditField;
-  /** The fields its select offers: its own, and those no other row has. */
-  groups: FieldGroup[];
-  verdict: RowVerdict;
-  canRemove: boolean;
-  onField: (id: number, key: string) => void;
-  onKind: (id: number, kind: OperationKind) => void;
-  onText: (id: number, text: string) => void;
-  onRemove: (id: number) => void;
+/** What a preview comes to; with conditions, after how many meet them, and about those alone. */
+function summaryText(entity: Entity, preview: MassPreview, conditional: boolean): string {
+  const said = text.summary(entity, { ...preview, targets: preview.matching });
+  return conditional ? `${templateText.meet(entity, preview.matching, preview.targets)} ${said}` : said;
 }
 
-/** One field to change: which field, what to do with it, and the value; an input that cannot be applied is marked. */
-function OperationRow(props: OperationRowProps) {
-  const { entity, position, draft, field, groups, verdict, canRemove, onField, onKind, onText, onRemove } = props;
-  const noteId = useId();
-  // A date is set in a date input; the years it is moved by are a number.
-  const date = field.kind === "date" && draft.kind === "set";
-  const years = draft.kind === "addYears";
-  const range = inputRange(field, draft.kind);
-  const message = verdict.ok ? null : verdict.message;
-  // As wide as the longest number it takes, a minus sign included.
-  const digits = Math.max(String(range.min).length, String(range.max).length);
-  // A Set or an Add of a percentage (energy, match sharpness) is typed in percent, an Add in percentage points.
-  const percent = field.scale === "percent" && draft.kind !== "scale";
-  const hover =
-    draft.kind === "scale"
-      ? text.percentTitle
-      : draft.kind === "add"
-        ? percent
-          ? text.addPointsTitle
-          : text.addTitle
-        : years
-          ? text.addYearsTitle
-          : undefined;
+/**
+ * Save as template: the button, the box for the name once it is pressed, and what saving came to, said until the form
+ * changes. Without a template (a row that cannot be applied) there is nothing to save.
+ */
+function SaveAsTemplate({ template }: { template: Template | null }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  // What the last save came to, and the form it was about.
+  const [outcome, setOutcome] = useState<{ of: string; saved?: string; error?: string } | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const of = JSON.stringify(template);
+  const said = outcome !== null && outcome.of === of ? outcome : null;
+
+  const close = () => {
+    setOpen(false);
+    setName("");
+    requestAnimationFrame(() => button.current?.focus());
+  };
+
+  const save = async () => {
+    const wanted = name.trim();
+    if (wanted === "" || template === null) {
+      return;
+    }
+    try {
+      await keepTemplate({ ...template, name: wanted });
+      setOutcome({ of, saved: wanted });
+      close();
+    } catch (e) {
+      setOutcome({ of, error: describeError(e) });
+    }
+  };
 
   return (
-    <div className="mass-row" role="group" aria-label={text.row(position)} data-row={draft.id}>
-      <select
-        className="mass-field"
-        aria-label={text.field}
-        value={draft.field}
-        onChange={(e) => onField(draft.id, e.currentTarget.value)}
-      >
-        {groups.map((group) => (
-          <optgroup key={group.id} label={text.groups[group.id]}>
-            {group.fields.map((offered) => (
-              <option key={offered.key} value={offered.key}>
-                {fieldLabel(entity, offered.key)}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-      </select>
-
-      <select
-        className="mass-op"
-        aria-label={text.operation}
-        value={draft.kind}
-        onChange={(e) => onKind(draft.id, e.currentTarget.value as OperationKind)}
-      >
-        {operationKinds(field).map((kind) => (
-          <option key={kind} value={kind}>
-            {text.operations[kind]}
-          </option>
-        ))}
-      </select>
-
-      <span className="mass-value-cell">
-        {field.kind === "i32" && draft.kind !== "scale" && (
-          <span className="mass-unit" aria-hidden="true">
-            {currencySymbol}
-          </span>
-        )}
-        <input
-          className={message === null ? "mass-input mass-value" : "mass-input mass-value invalid"}
-          style={date ? undefined : ({ "--digits": digits } as CSSProperties)}
-          type={date ? "date" : "number"}
-          min={date ? isoFromNumber(field.min) : range.min}
-          max={date ? isoFromNumber(field.max) : range.max}
-          step={date ? undefined : 1}
-          placeholder={
-            date
-              ? undefined
-              : draft.kind === "add" || years
-                ? text.amountHint(range.max)
-                : text.rangeHint(range.min, range.max)
-          }
-          value={draft.text}
-          aria-label={text.values[draft.kind]}
-          aria-invalid={message !== null || undefined}
-          aria-describedby={message === null ? undefined : noteId}
-          data-tip={hover}
-          onChange={(e) => onText(draft.id, e.currentTarget.value)}
-          // A wheel turned over the focused input would change its value: let go of it, so the dialog scrolls instead.
-          onWheel={(e) => e.currentTarget.blur()}
-        />
-        {draft.kind === "scale" && (
-          <span className="mass-unit" data-tip={text.percentTitle}>
-            {text.ofCurrent}
-          </span>
-        )}
-        {percent && (
-          <span className="mass-unit" aria-hidden="true">
-            {editText.percent}
-          </span>
-        )}
-        {years && (
-          <span className="mass-unit" data-tip={text.addYearsTitle}>
-            {text.years}
-          </span>
-        )}
-      </span>
-
-      <button
-        type="button"
-        className="icon-button mass-remove"
-        aria-label={text.remove}
-        title={canRemove ? text.remove : text.removeLast}
-        disabled={!canRemove}
-        onClick={() => onRemove(draft.id)}
-      >
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <path d="m5 5 10 10M15 5 5 15" />
-        </svg>
-      </button>
-
-      {message !== null && (
-        <p id={noteId} className="mass-note">
-          {message}
-        </p>
+    <>
+      {open ? (
+        // A form cannot stand in another: Enter and Save are answered here.
+        <span
+          className="saved-form template-form"
+          data-takes-escape
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
+              e.preventDefault();
+              void save();
+            } else if (e.key === "Escape") {
+              e.stopPropagation();
+              e.preventDefault();
+              close();
+            }
+          }}
+        >
+          <input
+            autoFocus
+            value={name}
+            maxLength={50}
+            placeholder={changesText.templatePlaceholder}
+            aria-label={changesText.templatePlaceholder}
+            spellCheck={false}
+            onChange={(e) => setName(e.currentTarget.value)}
+          />
+          <button type="button" disabled={name.trim() === "" || template === null} onClick={() => void save()}>
+            {changesText.saveTemplateButton}
+          </button>
+        </span>
+      ) : (
+        <button
+          type="button"
+          ref={button}
+          className="template-button"
+          disabled={template === null}
+          onClick={() => {
+            setOpen(true);
+            setOutcome(null);
+          }}
+        >
+          {templateText.saveAs}
+        </button>
       )}
-    </div>
+      {said !== null &&
+        (said.error !== undefined ? (
+          <span className="row-error" role="alert">
+            {said.error}
+          </span>
+        ) : (
+          <span className="template-saved" role="status">
+            {changesText.templateSaved(said.saved ?? "")}
+          </span>
+        ))}
+    </>
   );
 }
 
@@ -782,10 +682,19 @@ interface PreviewTableProps {
 
 /** The first changes of a preview, as "Finishing 17 → 20", and how many more there are. */
 function PreviewTable({ entity, preview, fields }: PreviewTableProps) {
-  const more = preview.changes - preview.rows.length;
-  if (preview.rows.length === 0) {
+  const { rows, heals, keepsPlaying } = preview;
+  const listed = rows.length + heals.length + keepsPlaying.length;
+  if (listed === 0) {
     return null;
   }
+  const more = preview.changes - listed;
+  const who = (name: string, uid: number, key: string) => (
+    <>
+      <td className="name">{name}</td>
+      <td className="uid">{uid}</td>
+      <td>{fieldLabel(entity, key)}</td>
+    </>
+  );
   return (
     <div className="mass-listing">
       <div className="mass-table-wrap" role="region" aria-label={text.tableLabel} tabIndex={0}>
@@ -799,14 +708,29 @@ function PreviewTable({ entity, preview, fields }: PreviewTableProps) {
             </tr>
           </thead>
           <tbody>
-            {preview.rows.map((row) => {
+            {/* The steps on the game's own lists first, as they are written first. */}
+            {heals.map((heal) => (
+              <tr key={`${heal.uid}:injuries`}>
+                {who(heal.name, heal.uid, "injuries")}
+                <td className="change-value">{valueChange(formatNumber(heal.injuries), formatNumber(0))}</td>
+              </tr>
+            ))}
+            {keepsPlaying.map((kept) => (
+              <tr key={`${kept.uid}:retirement`}>
+                {who(kept.name, kept.uid, "retirement")}
+                <td className="change-value">
+                  {kept.retires === null
+                    ? changesText.keptPlaying(null)
+                    : valueChange(formatDate(kept.retires), profileText.none)}
+                </td>
+              </tr>
+            ))}
+            {rows.map((row) => {
               const field = fields.get(row.field);
               const shown = (stored: number) => (field ? shownValue(field, stored) : stored);
               return (
                 <tr key={`${row.uid}:${row.field}`}>
-                  <td className="name">{row.name}</td>
-                  <td className="uid">{row.uid}</td>
-                  <td>{fieldLabel(entity, row.field)}</td>
+                  {who(row.name, row.uid, row.field)}
                   {/* An attribute or a percentage is stored on a finer scale than it is shown: the hover text has the
                       stored values. */}
                   <td

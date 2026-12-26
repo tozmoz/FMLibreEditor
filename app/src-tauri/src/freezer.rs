@@ -15,11 +15,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::Duration;
 
-use fmlibre_core::{Change, EditError, Entity, Field, FmDate, Scale};
+use fmlibre_core::{Change, EditError, Entity, Field, FmDate, Scale, lower_is_better};
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
-use crate::{AppState, Connection, Failure, FrozenFile, MassFailure, TeamFreeze, lower_is_better, not_connected};
+use crate::{AppState, Connection, Failure, FrozenFile, MassFailure, TeamFreeze, not_connected};
 
 /// The rules of one person, by the key of the field each holds.
 pub(crate) type Rules = BTreeMap<String, Rule>;

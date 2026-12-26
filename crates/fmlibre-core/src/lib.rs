@@ -65,6 +65,7 @@ mod staff;
 mod staff_move;
 mod substitutes;
 mod tactical_areas;
+mod templates;
 mod text;
 mod timeline;
 mod transfer;
@@ -105,7 +106,7 @@ pub use diagnostics::{
 };
 pub use edit::{
     Change, EditError, Entity, Field, Kind, LOAN_EXPIRES, LOAN_OPTION_FEE, Scale, Target, UNSACKABLE, YOUTH_RATING,
-    fields,
+    fields, lower_is_better,
 };
 pub use export::{ChangeRow, ExportFormat, ExportHeader, Exported, export_changes};
 pub use familiarity::{Familiarity, TacticsPlan, TacticsSet, TrainingHistory};
@@ -151,7 +152,7 @@ pub use profile::{
     PluginFingerprint, ProfileNotes, SelectionLayout, StaffLayout, TacticLayout, TacticsLayout, built_in_profiles,
     layout_for, layout_lender, layout_of, profile_for, profile_text,
 };
-pub use recipes::{Kept, LeftOut, RECIPES, Recipe, RecipeError, RecipePlan, Subject, recipe};
+pub use recipes::{Recipe, recipe_template, recipes};
 pub use relations::{
     HOMEGROWN_RULES, Relation, RelationPlan, RelationSet, Tie, TieTarget, secondary_nation_names, trained_names,
 };
@@ -192,6 +193,10 @@ pub use substitutes::{
     substitution_rule,
 };
 pub use tactical_areas::area_options;
+pub use templates::{
+    Change as TemplateChange, Condition, Fields as TemplateFields, Kept, LeftOut, ListStep, MOST_STEPS, MassPlan,
+    Ready, Step, Subject, Template, TemplateError, TemplatePlan, Unmet, Who,
+};
 pub use text::{fold, is_name_like, read_fm_string, read_name_entry};
 pub use timeline::{
     DEVELOPMENT_GIVEN, Earlier, Lately, Progress, RECORD_EVERY_DAYS, Timeline, timeline_fields, timeline_values,
