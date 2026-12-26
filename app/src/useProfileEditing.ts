@@ -40,6 +40,8 @@ export interface EditorState {
   gameDate: FmDate | null;
   /** Called after changes were written or undone: the lists, the open profile and the change log read again. */
   onEdited: () => void;
+  /** Opens the list of everything frozen in the career (see `FreezesDialog`). */
+  openFreezes?: () => void;
 }
 
 export const EditorContext = createContext<EditorState>({

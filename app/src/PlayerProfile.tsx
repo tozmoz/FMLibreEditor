@@ -9,6 +9,7 @@ import { EditableValue, EditInput } from "./EditControls";
 import { call } from "./api";
 import { developmentSpeeds, frozenFitness, frozenPlayers, frozenPositions, keepPlaying, keepWorking } from "./editing";
 import { describeError, formatDate, formatNumber, formatMoney, formatWage } from "./format";
+import { HeldRulesContext, useHeldRules } from "./freezeRules";
 import { useClubColours } from "./clubColours";
 import { useKeptProfile } from "./kept";
 import {
@@ -63,6 +64,7 @@ import {
   WageFact,
 } from "./ProfileParts";
 import type {
+  RuleRow,
   ApplyReport,
   Concern,
   Contract,
@@ -362,30 +364,33 @@ function PlayerPanels({ details, progress, version, ids, seen, part, onPart }: P
   const records = progress?.details;
   const moved = records ? attributeChanges(records, referenceOf(records, DEFAULT_RANGE)) : NO_CHANGES;
   const attributeRows = (shown: PlayerDetails, keys: readonly AttributeKey[]) => rowsOf(shown, keys, moved);
+  const held = useHeldRules("player", details.uid, details);
   return (
     <>
       <TabPanel ids={ids("overview")} className="profile-panel">
-        <PlayerDigest details={details} />
+        <PlayerDigest details={details} held={held} />
         <TraitsGroup traits={details.traits} />
       </TabPanel>
 
       <TabPanel ids={ids("attributes")} className="profile-panel">
         <AttributeActions entity="player" details={details} />
-        <div className="profile-pair">
-          <div className="profile-columns">
-            {goalkeeper ? (
-              <RatingGroup title={profileText.goalkeeping} rows={attributeRows(details, GOALKEEPING)} />
-            ) : (
-              <RatingGroup title={profileText.technical} rows={attributeRows(details, TECHNICAL)} />
-            )}
-            <RatingGroup title={profileText.mental} rows={attributeRows(details, MENTAL)} />
-            <RatingGroup title={profileText.physical} rows={attributeRows(details, PHYSICAL)} />
+        <HeldRulesContext.Provider value={held}>
+          <div className="profile-pair">
+            <div className="profile-columns">
+              {goalkeeper ? (
+                <RatingGroup title={profileText.goalkeeping} rows={attributeRows(details, GOALKEEPING)} />
+              ) : (
+                <RatingGroup title={profileText.technical} rows={attributeRows(details, TECHNICAL)} />
+              )}
+              <RatingGroup title={profileText.mental} rows={attributeRows(details, MENTAL)} />
+              <RatingGroup title={profileText.physical} rows={attributeRows(details, PHYSICAL)} />
+            </div>
+            <div className="profile-columns">
+              <RatingGroup title={profileText.hidden} rows={attributeRows(details, HIDDEN)} />
+              <RatingGroup title={profileText.feet} rows={attributeRows(details, FEET)} />
+            </div>
           </div>
-          <div className="profile-columns">
-            <RatingGroup title={profileText.hidden} rows={attributeRows(details, HIDDEN)} />
-            <RatingGroup title={profileText.feet} rows={attributeRows(details, FEET)} />
-          </div>
-        </div>
+        </HeldRulesContext.Provider>
       </TabPanel>
 
       <TabPanel ids={ids("tactics")} className="profile-panel">
@@ -447,11 +452,14 @@ function PlayerPanels({ details, progress, version, ids, seen, part, onPart }: P
 
 const NO_CHANGES: ReadonlyMap<string, Change> = new Map();
 
+/** Most values held by a rule the Overview names. */
+const RULED_NAMED = 3;
+
 /**
  * The Overview's digest, nothing to edit: in two columns, his club and contract and his value; his fitness, morale,
  * injuries and bans, his personality, the pace he develops at when the app gives him one, and what it keeps frozen.
  */
-function PlayerDigest({ details }: { details: PlayerDetails }) {
+function PlayerDigest({ details, held }: { details: PlayerDetails; held: ReadonlyMap<string, RuleRow> }) {
   const { uid, contract } = details;
   // What the app keeps frozen for him and the pace it gives him, which it says by itself; null until it has said.
   const [frozen, setFrozen] = useState<string[] | null>(null);
@@ -481,6 +489,11 @@ function PlayerDigest({ details }: { details: PlayerDetails }) {
       current = false;
     };
   }, [uid, details]);
+
+  // Then the values a rule holds by itself: three names, and how many more.
+  const ruled = [...held.keys()].map((field) => fieldLabel("player", field));
+  const frozenList = frozen && [...frozen, ...ruled.slice(0, RULED_NAMED)];
+  const frozenMore = ruled.length > RULED_NAMED ? ` +${ruled.length - RULED_NAMED}` : "";
 
   const count = (items: readonly unknown[]) => (items.length === 0 ? profileTabsText.none : formatNumber(items.length));
   const personality = personalityTypeName(details);
@@ -519,9 +532,9 @@ function PlayerDigest({ details }: { details: PlayerDetails }) {
           <Fact label={fieldLabel("player", "bans")}>{count(details.bans)}</Fact>
           {personality !== null && <Fact label={profileText.personality}>{personality}</Fact>}
           {pace !== null && pace > 0 && <Fact label={developmentText.label}>{paceLabel(pace)}</Fact>}
-          {frozen !== null && (
+          {frozenList !== null && (
             <Fact label={profileTabsText.frozen}>
-              {frozen.length === 0 ? profileTabsText.none : frozen.join(", ")}
+              {frozenList.length === 0 ? profileTabsText.none : frozenList.join(", ") + frozenMore}
             </Fact>
           )}
         </dl>

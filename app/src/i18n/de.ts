@@ -291,6 +291,9 @@ const errors: ErrorTexts = {
   "template.empty": () => "Keine der ausgewählten Änderungen ist ein Wert, den eine Vorlage aufnehmen kann.",
   "template.mixed": () => "Eine Vorlage enthält Werte nur einer Art. Wählen Sie Änderungen entweder an Spielern, an Mitarbeitern oder an Vereinen aus.",
   "template.full": () => "Für eine weitere Vorlage ist kein Platz. Löschen Sie zuerst eine.",
+  "freezer.limits": (p) =>
+    `Die Grenzen müssen in der richtigen Reihenfolge und zwischen ${p.min} und ${p.max} liegen.`,
+  "freezer.until": () => `Dieser Tag ist schon vorbei.`,
   "team.noTactics": () =>
     "Der Editor kann nicht lesen, wie gut diese Mannschaft ihre Taktik kennt: Diese Version des Spiels wurde dafür " +
     "nicht geprüft, oder die Mannschaft spielt keine Taktik, die Sie wählen.",
@@ -3104,7 +3107,10 @@ export const de: Strings = {
     boostedTag: "Gestärkt",
     boostedTagTitle: "Seine Attribute sind am besten, bis sich der Tag im Spiel ändert",
     frozen: "Eingefroren",
-    frozenTitle: (attributes, fitness, positions) => {
+    frozenTitle: (attributes, fitness, positions, rules) => {
+      if (rules && !attributes && !fitness && !positions) {
+        return "Einzelne seiner Werte sind eingefroren";
+      }
       const frozen = [
         ...(attributes ? ["Attribute"] : []),
         ...(fitness ? ["Energie", "Spielpraxis"] : []),
@@ -3112,7 +3118,7 @@ export const de: Strings = {
       ];
       const last = frozen.pop() ?? "";
       const listed = frozen.length > 0 ? `${frozen.join(", ")} und ${last}` : last;
-      return `Eingefroren: ${listed}`;
+      return `Eingefroren: ${listed}${rules ? ", dazu einzelne Werte" : ""}`;
     },
   },
 
@@ -4500,6 +4506,87 @@ export const de: Strings = {
         },
       ],
     } as Record<string, { title: string; text: string }[]>,
+  },
+
+  freezer: {
+    menu: "Eingefrorenes…",
+    byAttribute: "Nach Attribut…",
+    title: "Nach Attribut einfrieren",
+    values: "Werte",
+    add: "Hinzufügen…",
+    wholeGroups: "Ganze Gruppen",
+    abilities: "Fähigkeit",
+    remove: (name: string) => `${name} entfernen`,
+    rule: "Regel",
+    rules: {
+      keep: "Wird nicht schlechter",
+      exact: "Bleibt gleich",
+      least: "Mindestens",
+      most: "Höchstens",
+      between: "Zwischen",
+    },
+    notes: {
+      keep: "Was er dazugewinnt, bleibt von da an erhalten.",
+      exact: "Jede Änderung wird zurückgenommen, ob besser oder schlechter.",
+      limits: "Ein Wert außerhalb geht auf die nächste Grenze.",
+    },
+    leastInput: "Mindestwert",
+    mostInput: "Höchstwert",
+    until: "Bis",
+    noEnd: "Ohne Ende",
+    aDay: "Bis zu einem Tag",
+    lastDay: "Letzter Tag",
+    ruleKeep: "wird nicht schlechter",
+    ruleExact: (value: number) => `bleibt ${value}`,
+    ruleLeast: (value: number) => `mindestens ${value}`,
+    ruleMost: (value: number) => `höchstens ${value}`,
+    ruleBoth: (least: number, most: number) => `${least} bis ${most}`,
+    untilDay: (day: string) => `bis ${day}`,
+    ended: (day: string) => `beendet am ${day}`,
+    table: "Seine Regeln",
+    value: "Wert",
+    removeRule: (name: string) => `Regel für ${name} entfernen`,
+    none: "Noch wird nichts einzeln gehalten.",
+    hint: "Gilt, solange die App geöffnet und verbunden ist.",
+    freeze: "Einfrieren",
+    takeOff: "Regel aufheben",
+    all: "Alles Eingefrorene…",
+    close: "Schließen",
+    frozenValues: (count: number) => (count === 1 ? "1 Wert eingefroren" : `${format(count)} Werte eingefroren`),
+    frozenFor: (count: number) => `Für ${playerCount(count)} eingefroren`,
+    takenOff: (count: number) => `Für ${playerCount(count)} aufgehoben`,
+    removed: (name: string) => `Regel für ${name} entfernt`,
+    listTitle: "Eingefrorenes",
+    listNote: "Was FMLibreEditor in diesem Spielstand hält, solange er geöffnet ist.",
+    filter: "Nach Name oder Verein filtern",
+    kindLabel: "Art",
+    allKinds: "Alle",
+    byAttributeKind: "Nach Attribut",
+    kinds: {
+      attributes: "Attribute",
+      fitness: "Energie und Spielpraxis",
+      positions: "Positionen",
+      money: "Geld",
+      development: "Entwicklungstempo",
+    },
+    name: "Name",
+    held: "Gehalten",
+    heldValues: (names: string, rule: string) => `${names}: ${rule}`,
+    balance: (amount: string) => `Kontostand: mindestens ${amount}`,
+    paced: (pace: string) => `Entwicklung: ${pace}`,
+    unfreezeColumn: "Auftauen",
+    unfreeze: (name: string) => `${name} auftauen`,
+    edit: "Bearbeiten",
+    editName: (name: string) => `Regeln von ${name} bearbeiten`,
+    empty: "In diesem Spielstand ist nichts eingefroren.",
+    noMatch: "Kein Eintrag passt.",
+    count: (count: number) => (count === 1 ? "1 Eintrag" : `${format(count)} Einträge`),
+    shownOf: (shown: number, total: number) => `${format(shown)} von ${format(total)}`,
+    unfreezeAll: "Alles auftauen",
+    unfreezeShown: (count: number) => `Die ${format(count)} angezeigten auftauen`,
+    confirm:
+      (count: number) => (count === 1 ? "Diesen Eintrag auftauen?" : `Diese ${format(count)} Einträge auftauen?`),
+    unfroze: (count: number) => `${format(count)} aufgetaut`,
   },
 
   career: {

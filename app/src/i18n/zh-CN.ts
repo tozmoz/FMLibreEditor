@@ -160,6 +160,9 @@ const errors: ErrorTexts = {
   "template.empty": () => "所选改动中没有可存入模板的值。",
   "template.mixed": () => "一个模板只存一类对象的值。请只选球员、只选职员或只选俱乐部的改动。",
   "template.full": () => "没有空间存放更多模板。请先删除一个。",
+  "freezer.limits": (p) =>
+    `界限须按顺序排列，且在 ${p.min} 到 ${p.max} 之间。`,
+  "freezer.until": () => `那一天已经过去了。`,
   "team.noTactics": () => "无法读取这支球队对其战术的熟悉程度：此游戏版本尚未验证该功能，或这支球队使用的不是你选择的战术。",
   "edit.unknownField": (p) => `此处没有可编辑的字段“${p.field}”。`,
   "edit.outOfRange": (p) => `${p.value} 不是有效的${field(p.field)}；取值范围为 ${p.min}–${p.max}。`,
@@ -3272,7 +3275,10 @@ export const zhCN: Strings = {
     boostedTagTitle: "在游戏内日期变化前，他的属性保持最高",
     frozen: "已锁定",
     /** Hover text of Frozen: what is frozen, one of them at least. */
-    frozenTitle: (attributes: boolean, fitness: boolean, positions: boolean): string => {
+    frozenTitle: (attributes: boolean, fitness: boolean, positions: boolean, rules: boolean): string => {
+      if (rules && !attributes && !fitness && !positions) {
+        return "他的部分数值已单独锁定";
+      }
       const frozen = [
         ...(attributes ? ["属性"] : []),
         ...(fitness ? ["体能", "比赛状态"] : []),
@@ -3280,7 +3286,7 @@ export const zhCN: Strings = {
       ];
       const last = frozen.pop() ?? "";
       const listed = frozen.length > 0 ? `${frozen.join("、")}和${last}` : last;
-      return `已锁定其${listed}`;
+      return `已锁定其${listed}${rules ? "，另有部分数值单独锁定" : ""}`;
     },
   },
 
@@ -4662,6 +4668,86 @@ export const zhCN: Strings = {
         },
       ],
     } as Record<string, { title: string; text: string }[]>,
+  },
+
+  freezer: {
+    menu: "锁定列表…",
+    byAttribute: "按属性…",
+    title: "按属性锁定",
+    values: "数值",
+    add: "添加…",
+    wholeGroups: "整组",
+    abilities: "能力",
+    remove: (name: string) => `移除${name}`,
+    rule: "规则",
+    rules: {
+      keep: "不下降",
+      exact: "保持不变",
+      least: "至少",
+      most: "至多",
+      between: "介于",
+    },
+    notes: {
+      keep: "之后提升的部分会保留下来。",
+      exact: "无论变好变差，任何变化都会撤回。",
+      limits: "超出范围的值会回到最近的界限。",
+    },
+    leastInput: "下限",
+    mostInput: "上限",
+    until: "截止",
+    noEnd: "无期限",
+    aDay: "指定日期",
+    lastDay: "最后一天",
+    ruleKeep: "不下降",
+    ruleExact: (value: number) => `保持${value}`,
+    ruleLeast: (value: number) => `至少${value}`,
+    ruleMost: (value: number) => `至多${value}`,
+    ruleBoth: (least: number, most: number) => `${least}至${most}`,
+    untilDay: (day: string) => `截止${day}`,
+    ended: (day: string) => `已于${day}结束`,
+    table: "他的规则",
+    value: "数值",
+    removeRule: (name: string) => `删除${name}的规则`,
+    none: "还没有单独锁定的数值。",
+    hint: "仅在应用打开并连接时生效。",
+    freeze: "锁定",
+    takeOff: "取消规则",
+    all: "全部锁定…",
+    close: "关闭",
+    frozenValues: (count: number) => `已锁定 ${format(count)} 项数值`,
+    frozenFor: (count: number) => `已为 ${playerCount(count)}锁定`,
+    takenOff: (count: number) => `已为 ${playerCount(count)}取消`,
+    removed: (name: string) => `已删除${name}的规则`,
+    listTitle: "锁定列表",
+    listNote: "FMLibreEditor 打开时在此存档中保持的内容。",
+    filter: "按姓名或俱乐部筛选",
+    kindLabel: "类型",
+    allKinds: "全部",
+    byAttributeKind: "按属性",
+    kinds: {
+      attributes: "属性",
+      fitness: "体能与比赛状态",
+      positions: "位置能力",
+      money: "资金",
+      development: "成长速度",
+    },
+    name: "名称",
+    held: "锁定内容",
+    heldValues: (names: string, rule: string) => `${names}：${rule}`,
+    balance: (amount: string) => `余额：至少 ${amount}`,
+    paced: (pace: string) => `成长：${pace}`,
+    unfreezeColumn: "解除锁定",
+    unfreeze: (name: string) => `解除${name}的锁定`,
+    edit: "编辑",
+    editName: (name: string) => `编辑${name}的规则`,
+    empty: "此存档中没有锁定任何内容。",
+    noMatch: "没有匹配的项目。",
+    count: (count: number) => `${format(count)} 项锁定`,
+    shownOf: (shown: number, total: number) => `${format(total)} 项中的 ${format(shown)} 项`,
+    unfreezeAll: "全部解除",
+    unfreezeShown: (count: number) => `解除显示的 ${format(count)} 项`,
+    confirm: (count: number) => `要解除这 ${format(count)} 项锁定吗？`,
+    unfroze: (count: number) => `已解除 ${format(count)} 项`,
   },
 
   career: {

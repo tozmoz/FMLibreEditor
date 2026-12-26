@@ -169,6 +169,9 @@ const errors: ErrorTexts = {
   "template.empty": () => "Ни одно из выбранных изменений не является значением, которое может хранить шаблон.",
   "template.mixed": () => "Шаблон хранит значения одного вида. Выберите изменения только игроков, только персонала или только клубов.",
   "template.full": () => "Места для нового шаблона нет. Сначала удалите один.",
+  "freezer.limits": (p) =>
+    `Границы должны идти по порядку и быть от ${p.min} до ${p.max}.`,
+  "freezer.until": () => `Этот день уже прошёл.`,
   "team.noTactics": () =>
     "Редактор не может прочитать, насколько эта команда знает свою тактику: эта версия игры не проверена для этого, " +
     "или команда играет не ту тактику, которую выбираете вы.",
@@ -2933,7 +2936,10 @@ export const ru: Strings = {
     boostedTag: "Усилен",
     boostedTagTitle: "Его атрибуты на максимуме, пока в игре не сменится день",
     frozen: "Заморожен",
-    frozenTitle: (attributes, fitness, positions) => {
+    frozenTitle: (attributes, fitness, positions, rules) => {
+      if (rules && !attributes && !fitness && !positions) {
+        return "Некоторые его значения заморожены по отдельности";
+      }
       const frozen = [
         ...(attributes ? ["атрибуты"] : []),
         ...(fitness ? ["энергия", "игровая форма"] : []),
@@ -2941,7 +2947,7 @@ export const ru: Strings = {
       ];
       const last = frozen.pop() ?? "";
       const listed = frozen.length > 0 ? `${frozen.join(", ")} и ${last}` : last;
-      return `Заморожено: ${listed}`;
+      return `Заморожено: ${listed}${rules ? ", а также отдельные значения" : ""}`;
     },
   },
 
@@ -4305,6 +4311,87 @@ export const ru: Strings = {
         },
       ],
     } as Record<string, { title: string; text: string }[]>,
+  },
+
+  freezer: {
+    menu: "Заморозки…",
+    byAttribute: "По атрибутам…",
+    title: "Заморозка по атрибутам",
+    values: "Значения",
+    add: "Добавить…",
+    wholeGroups: "Группы целиком",
+    abilities: "Способности",
+    remove: (name: string) => `Убрать: ${name}`,
+    rule: "Правило",
+    rules: {
+      keep: "Не ухудшается",
+      exact: "Не меняется",
+      least: "Не ниже",
+      most: "Не выше",
+      between: "В пределах",
+    },
+    notes: {
+      keep: "Всё, что он прибавит, дальше сохраняется.",
+      exact: "Любое изменение отменяется, к лучшему или к худшему.",
+      limits: "Значение за пределами приходит к ближайшей границе.",
+    },
+    leastInput: "Минимум",
+    mostInput: "Максимум",
+    until: "Срок",
+    noEnd: "Бессрочно",
+    aDay: "До дня",
+    lastDay: "Последний день",
+    ruleKeep: "не ухудшается",
+    ruleExact: (value: number) => `остаётся ${value}`,
+    ruleLeast: (value: number) => `не ниже ${value}`,
+    ruleMost: (value: number) => `не выше ${value}`,
+    ruleBoth: (least: number, most: number) => `от ${least} до ${most}`,
+    untilDay: (day: string) => `до ${day}`,
+    ended: (day: string) => `закончилось ${day}`,
+    table: "Его правила",
+    value: "Значение",
+    removeRule: (name: string) => `Удалить правило: ${name}`,
+    none: "Отдельно пока ничего не удерживается.",
+    hint: "Действует, пока приложение открыто и подключено.",
+    freeze: "Заморозить",
+    takeOff: "Снять правило",
+    all: "Все заморозки…",
+    close: "Закрыть",
+    frozenValues:
+      (count: number) => counted(count, "значение заморожено", "значения заморожено", "значений заморожено"),
+    frozenFor: (count: number) => `Заморожено для: ${playerCount(count)}`,
+    takenOff: (count: number) => `Правило снято: ${playerCount(count)}`,
+    removed: (name: string) => `Правило удалено: ${name}`,
+    listTitle: "Заморозки",
+    listNote: "Что FMLibreEditor удерживает в этом сохранении, пока открыт.",
+    filter: "Фильтр по имени или клубу",
+    kindLabel: "Тип",
+    allKinds: "Все",
+    byAttributeKind: "По атрибутам",
+    kinds: {
+      attributes: "Атрибуты",
+      fitness: "Энергия и форма",
+      positions: "Позиции",
+      money: "Деньги",
+      development: "Скорость развития",
+    },
+    name: "Имя",
+    held: "Удерживается",
+    heldValues: (names: string, rule: string) => `${names}: ${rule}`,
+    balance: (amount: string) => `Баланс: не ниже ${amount}`,
+    paced: (pace: string) => `Развитие: ${pace}`,
+    unfreezeColumn: "Разморозить",
+    unfreeze: (name: string) => `Разморозить: ${name}`,
+    edit: "Изменить",
+    editName: (name: string) => `Изменить правила: ${name}`,
+    empty: "В этом сохранении ничего не заморожено.",
+    noMatch: "Ничего не найдено.",
+    count: (count: number) => counted(count, "заморозка", "заморозки", "заморозок"),
+    shownOf: (shown: number, total: number) => `${format(shown)} из ${format(total)}`,
+    unfreezeAll: "Разморозить всё",
+    unfreezeShown: (count: number) => `Разморозить показанные: ${format(count)}`,
+    confirm: (count: number) => `Разморозить: ${format(count)}?`,
+    unfroze: (count: number) => `Разморожено: ${format(count)}`,
   },
 
   career: {

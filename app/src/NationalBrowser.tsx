@@ -43,11 +43,11 @@ import { percentText } from "./MedicalGroup";
 import { NationFlag, PICTURE_SIZE, WithPicture } from "./Picture";
 import { PlayerDialog } from "./PlayerProfile";
 import { Fact, GroupTitle, ProfileFrame, ReputationMeter, type Loaded } from "./ProfileParts";
+import { refusalLines } from "./refusals";
 import { restored, useSnapshot } from "./restore";
 import {
   ActionButton,
   freezeMessage,
-  refusalLines,
   ResultLine,
   stepName,
   TeamFreezes,

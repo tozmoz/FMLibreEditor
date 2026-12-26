@@ -162,6 +162,16 @@ Freeze a player's attributes, energy and match sharpness, a whole team's from it
 or a club's money. While the app runs, they do not go down, and the app freezes them again
 when you connect to that save another time.
 
+**By attribute…**, beside those boxes, freezes only the values you pick, of a player, a member of
+staff or a whole team: attributes one by one or by group, abilities and a player's positions. A
+value does not get worse and still grows, stays the same, or keeps within limits you type (at
+least, at most or between two), with no end or until a day of the game. A 35-year-old can keep his
+pace and acceleration while the rest ages as the game has it. A small lock marks such a value in
+the profile.
+
+**Freezes…** in the settings lists everything frozen in the save, development speeds and clubs'
+money included, with a filter by name, club or kind, and changes or ends one, those shown or all.
+
 The app tells a career by its human managers and its save file, so a copy you keep as a test
 save has its own freezes, development speeds and change history. A save file the app has not
 seen starts with nothing frozen, and a notice offers to continue a career it knows there, one

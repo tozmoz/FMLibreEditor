@@ -18,6 +18,7 @@ import {
   wageLabel,
   type StaffAttributeKey,
 } from "./labels";
+import { HeldRulesContext, useHeldRules } from "./freezeRules";
 import { moveLabel, moveNote, useMoveDialog } from "./MoveDialog";
 import { RetirementPlan } from "./PlayerProfile";
 import { renameLabel, renameNote, useRenameDialog } from "./NamesDialog";
@@ -25,6 +26,7 @@ import { ClubLink, NationFlag, PersonFace, PICTURE_SIZE, WithPicture } from "./P
 import { ProfileHistory } from "./ProfileHistory";
 import { panelIds, ProfileTabs, TabPanel, TabsPlaceholder, useChangedTabs, useSeenTabs } from "./ProfileTabs";
 import { releaseLabel, releaseNote, useReleaseDialog } from "./ReleaseDialog";
+import { COACHING, KNOWLEDGE, MEDICAL, MENTAL } from "./staffAttributes";
 import {
   attributeRow,
   Born,
@@ -42,17 +44,6 @@ import {
 } from "./ProfileParts";
 import type { FmDate, StaffContract, StaffDetails, StaffSummary, StaffTeam } from "./types";
 import { EditorContext, useProfileEditing } from "./useProfileEditing";
-
-// Attributes in the order FM lists them, by group.
-const COACHING: StaffAttributeKey[] = [
-  "attacking", "defending", "fitness", "goalkeeping", "possession", "set_pieces", "tactical", "technical",
-  "working_with_youngsters",
-];
-const MENTAL: StaffAttributeKey[] = ["authority", "determination", "motivating", "people_management"];
-const KNOWLEDGE: StaffAttributeKey[] = [
-  "data_analysis", "judging_ability", "judging_potential", "judging_staff", "negotiating", "tactical_knowledge",
-];
-const MEDICAL: StaffAttributeKey[] = ["physiotherapy", "sports_science"];
 
 /** The game stores these two as shown (1–20); every other attribute is stored as 0–100. */
 const STORED_AS_SHOWN = new Set<string>(["working_with_youngsters", "authority"]);
@@ -319,6 +310,7 @@ interface StaffPanelsProps {
 
 /** The panels of the tabs, all in the page; the ones of the tabs not on show are hidden. */
 function StaffPanels({ details, canChangeJob, version, ids, seen }: StaffPanelsProps) {
+  const held = useHeldRules("staff", details.uid, details);
   return (
     <>
       <TabPanel ids={ids("overview")} className="profile-panel">
@@ -327,14 +319,16 @@ function StaffPanels({ details, canChangeJob, version, ids, seen }: StaffPanelsP
 
       <TabPanel ids={ids("attributes")} className="profile-panel">
         <AttributeActions entity="staff" details={details} />
-        <div className="profile-columns">
-          <RatingGroup title={profileText.coaching} rows={attributeRows(details, COACHING)} />
-          <div className="profile-stack">
-            <RatingGroup title={profileText.mental} rows={attributeRows(details, MENTAL)} />
-            <RatingGroup title={profileText.medical} rows={attributeRows(details, MEDICAL)} />
+        <HeldRulesContext.Provider value={held}>
+          <div className="profile-columns">
+            <RatingGroup title={profileText.coaching} rows={attributeRows(details, COACHING)} />
+            <div className="profile-stack">
+              <RatingGroup title={profileText.mental} rows={attributeRows(details, MENTAL)} />
+              <RatingGroup title={profileText.medical} rows={attributeRows(details, MEDICAL)} />
+            </div>
+            <RatingGroup title={profileText.knowledge} rows={attributeRows(details, KNOWLEDGE)} />
           </div>
-          <RatingGroup title={profileText.knowledge} rows={attributeRows(details, KNOWLEDGE)} />
-        </div>
+        </HeldRulesContext.Provider>
       </TabPanel>
 
       <TabPanel ids={ids("contract")} className="profile-panel">

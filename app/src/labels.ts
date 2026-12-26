@@ -380,6 +380,7 @@ export const whatsNewText = strings.whatsNew;
 
 /** The career the game has loaded: the notice about its save file, the Career dialog and the frozen notice's buttons. */
 export const careerText = strings.career;
+export const freezerText = strings.freezer;
 
 /** The Appearance dialog: the interface scale, the table density, the attribute colours and the club's accent. */
 export const appearanceText = strings.appearance;

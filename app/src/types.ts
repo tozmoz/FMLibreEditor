@@ -299,6 +299,48 @@ export interface Opponent {
   club: boolean;
 }
 
+/** What a rule holds a single value to; limits are as the game shows the value. */
+export type RuleHold = { kind: "exact" } | { kind: "keep" } | { kind: "limits"; least: number | null; most: number | null };
+
+/** A rule for one value of a player or a member of staff, as `attribute_rules` gives it. */
+export interface RuleRow {
+  field: string;
+  kind: "exact" | "keep" | "limits";
+  least?: number | null;
+  most?: number | null;
+  /** What it holds the value at, as the game shows it; null for limits. */
+  at: number | null;
+  until: FmDate | null;
+  /** Its last day is over: it holds nothing now. */
+  ended: boolean;
+}
+
+/** What a row of the list of all freezes holds, in the order the list has them. */
+export type HeldKind = "rules" | "attributes" | "fitness" | "positions" | "money" | "development";
+
+/** Something frozen in the career: one row per person or club and kind. */
+export interface FreezeRow {
+  kind: HeldKind;
+  entity: "player" | "staff" | "club";
+  uid: number;
+  name: string;
+  club: string | null;
+  /** For `rules`: each of them. */
+  rules: RuleRow[];
+  /** For `money`: the least the balance may be, in pounds. */
+  balance: number | null;
+  /** For `development`: hundredths of a point of current ability a month. */
+  perMonth: number | null;
+}
+
+/** Something `unfreeze` is asked to let go of; `fields` only for `rules`, all of them when left out. */
+export interface Unfreeze {
+  kind: HeldKind;
+  entity: FreezeRow["entity"];
+  uid: number;
+  fields?: string[];
+}
+
 export interface TeamFreeze {
   /** How many of its players were frozen, or unfrozen, now: not those that already were. */
   changed: number;
@@ -1659,6 +1701,8 @@ export interface SquadPlayer extends PlayerSummary {
   attributesFrozen: boolean;
   fitnessFrozen: boolean;
   positionsFrozen: boolean;
+  /** How many of his values a rule of their own holds (see `freezer.rs`). */
+  rules: number;
   /** Whether his attributes are at their best until the game's day is over (see `boost_team`). */
   boosted: boolean;
   /**

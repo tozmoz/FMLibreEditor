@@ -26,6 +26,7 @@ import * as dialog from "./tests/dialog.mjs";
 import * as edit from "./tests/edit.mjs";
 import * as favourites from "./tests/favourites.mjs";
 import * as freeze from "./tests/freeze.mjs";
+import * as freezer from "./tests/freezer.mjs";
 import * as history from "./tests/history.mjs";
 import * as home from "./tests/home.mjs";
 import * as loan from "./tests/loan.mjs";
@@ -65,7 +66,7 @@ const TESTS = [
   ability, substitutes, timing,
   edit, history, mass, changes, centre,
   contract, move, arrange, lend, sign, medical, recipesapply, loan, stadium, names, staffnames, unsackable, ties,
-  staff, release, moveall, tactics, best, destroy, freeze, boost, development, career, unknown,
+  staff, release, moveall, tactics, best, destroy, freeze, freezer, boost, development, career, unknown,
 ];
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");

@@ -55,7 +55,8 @@ written with a comma. Exporting only reads the game.
 open and connected. A club's **Squad** tab has the same two boxes for a whole team: a box
 is ticked when every player of the team is frozen that way, and half ticked, with how many
 are, when some are. A frozen player stays at 100% energy once he gets there, so press
-**Refresh all** first to keep a team fresh. The app remembers them for that save: when you
+**Refresh all** first to keep a team fresh. **By attribute…** beside the boxes freezes
+single values, and **Freezes…** in the settings lists everything frozen. The app remembers them for that save: when you
 connect to it again, after a restart, they are frozen again and a notice says so. After an
 update of FM27 they wait, still remembered, until FMLibreEditor can write to the new version.
 

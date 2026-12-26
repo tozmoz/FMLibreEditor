@@ -137,6 +137,9 @@ const errors: ErrorTexts = {
   "template.empty": () => "Tidak ada perubahan yang dipilih berupa nilai yang bisa disimpan templat.",
   "template.mixed": () => "Templat menyimpan nilai dari satu jenis saja. Pilih perubahan pemain saja, staf saja, atau klub saja.",
   "template.full": () => "Tidak ada ruang untuk templat lagi. Hapus satu dulu.",
+  "freezer.limits": (p) =>
+    `Batas harus berurutan dan antara ${p.min} dan ${p.max}.`,
+  "freezer.until": () => `Hari itu sudah lewat.`,
   "team.noTactics": () =>
     "Editor tidak dapat membaca seberapa baik tim ini memahami taktiknya: versi game ini belum diperiksa untuk itu, " +
     "atau tim tidak memainkan taktik yang Anda pilih.",
@@ -2886,7 +2889,10 @@ export const id: Strings = {
     boostedTag: "Diperkuat",
     boostedTagTitle: "Atributnya maksimal sampai hari di game berganti",
     frozen: "Dibekukan",
-    frozenTitle: (attributes: boolean, fitness: boolean, positions: boolean): string => {
+    frozenTitle: (attributes: boolean, fitness: boolean, positions: boolean, rules: boolean): string => {
+      if (rules && !attributes && !fitness && !positions) {
+        return "Sebagian nilainya dibekukan tersendiri";
+      }
       const frozen = [
         ...(attributes ? ["atribut"] : []),
         ...(fitness ? ["energi", "ketajaman bertanding"] : []),
@@ -2894,7 +2900,7 @@ export const id: Strings = {
       ];
       const last = frozen.pop() ?? "";
       const listed = frozen.length > 0 ? `${frozen.join(", ")} dan ${last}` : last;
-      return `${listed.charAt(0).toUpperCase()}${listed.slice(1)}-nya dibekukan`;
+      return `${listed.charAt(0).toUpperCase()}${listed.slice(1)}-nya dibekukan${rules ? ", juga sebagian nilai tersendiri" : ""}`;
     },
   },
 
@@ -4260,6 +4266,86 @@ export const id: Strings = {
         },
       ],
     } as Record<string, { title: string; text: string }[]>,
+  },
+
+  freezer: {
+    menu: "Pembekuan…",
+    byAttribute: "Per atribut…",
+    title: "Bekukan per atribut",
+    values: "Nilai",
+    add: "Tambah…",
+    wholeGroups: "Seluruh kelompok",
+    abilities: "Kemampuan",
+    remove: (name: string) => `Hapus ${name}`,
+    rule: "Aturan",
+    rules: {
+      keep: "Tidak memburuk",
+      exact: "Tetap sama",
+      least: "Minimal",
+      most: "Maksimal",
+      between: "Antara",
+    },
+    notes: {
+      keep: "Peningkatannya dipertahankan sejak saat itu.",
+      exact: "Setiap perubahan dibatalkan, naik atau turun.",
+      limits: "Nilai di luar batas pindah ke batas terdekat.",
+    },
+    leastInput: "Minimal",
+    mostInput: "Maksimal",
+    until: "Sampai",
+    noEnd: "Tanpa akhir",
+    aDay: "Sampai suatu hari",
+    lastDay: "Hari terakhir",
+    ruleKeep: "tidak memburuk",
+    ruleExact: (value: number) => `tetap ${value}`,
+    ruleLeast: (value: number) => `minimal ${value}`,
+    ruleMost: (value: number) => `maksimal ${value}`,
+    ruleBoth: (least: number, most: number) => `${least} sampai ${most}`,
+    untilDay: (day: string) => `sampai ${day}`,
+    ended: (day: string) => `berakhir ${day}`,
+    table: "Aturannya",
+    value: "Nilai",
+    removeRule: (name: string) => `Hapus aturan ${name}`,
+    none: "Belum ada nilai yang ditahan tersendiri.",
+    hint: "Ditahan selama aplikasi terbuka dan terhubung.",
+    freeze: "Bekukan",
+    takeOff: "Lepas aturan",
+    all: "Semua pembekuan…",
+    close: "Tutup",
+    frozenValues: (count: number) => `${format(count)} nilai dibekukan`,
+    frozenFor: (count: number) => `Dibekukan untuk ${playerCount(count)}`,
+    takenOff: (count: number) => `Aturan dilepas dari ${playerCount(count)}`,
+    removed: (name: string) => `Aturan ${name} dihapus`,
+    listTitle: "Pembekuan",
+    listNote: "Yang ditahan FMLibreEditor di simpanan ini selama terbuka.",
+    filter: "Saring menurut nama atau klub",
+    kindLabel: "Jenis",
+    allKinds: "Semua",
+    byAttributeKind: "Per atribut",
+    kinds: {
+      attributes: "Atribut",
+      fitness: "Energi dan ketajaman",
+      positions: "Posisi",
+      money: "Uang",
+      development: "Kecepatan perkembangan",
+    },
+    name: "Nama",
+    held: "Ditahan",
+    heldValues: (names: string, rule: string) => `${names}: ${rule}`,
+    balance: (amount: string) => `Saldo: minimal ${amount}`,
+    paced: (pace: string) => `Perkembangan: ${pace}`,
+    unfreezeColumn: "Cairkan",
+    unfreeze: (name: string) => `Cairkan ${name}`,
+    edit: "Ubah",
+    editName: (name: string) => `Ubah aturan ${name}`,
+    empty: "Tidak ada yang dibekukan di simpanan ini.",
+    noMatch: "Tidak ada yang cocok.",
+    count: (count: number) => `${format(count)} pembekuan`,
+    shownOf: (shown: number, total: number) => `${format(shown)} dari ${format(total)}`,
+    unfreezeAll: "Cairkan semua",
+    unfreezeShown: (count: number) => `Cairkan ${format(count)} yang tampil`,
+    confirm: (count: number) => `Cairkan ${format(count)} pembekuan ini?`,
+    unfroze: (count: number) => `${format(count)} dicairkan`,
   },
 
   career: {

@@ -14,8 +14,10 @@ import {
 } from "./editing";
 import { describeError } from "./format";
 import { InfoTip } from "./InfoTip";
-import { appText, fieldLabel, massEditText, profileText } from "./labels";
+import { appText, fieldLabel, freezerText, massEditText, profileText } from "./labels";
 import { undoFailureLines } from "./massDraft";
+import { FreezeRulesButton } from "./FreezeRulesDialog";
+import { isGoalkeeper } from "./playerAttributes";
 import { RecipeMenu } from "./RecipeMenu";
 import type { PlayerDetails, StaffDetails } from "./types";
 import { EditorContext, useEditSession } from "./useProfileEditing";
@@ -182,6 +184,14 @@ export function AttributeActions({
               <span>{profileText.freezeAttributes}</span>
             </label>
             <InfoTip label={appText.freezeInfo.label} note={appText.freezeInfo.note} />
+            <FreezeRulesButton
+              entity={entity}
+              people={[{ uid, name: details.name }]}
+              subject={details.name}
+              goalkeeper={entity === "player" ? isGoalkeeper(details) : undefined}
+              disabled={!editable}
+              note={editable ? freezerText.title : readOnlyNote}
+            />
           </span>
         )}
         {/* Last in the row, at its end: the ready-made sets of changes, of which Max attributes is the plainest. */}

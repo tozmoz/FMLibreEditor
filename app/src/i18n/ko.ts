@@ -280,6 +280,9 @@ const errors: ErrorTexts = {
   "template.empty": () => "고른 변경 사항 중 템플릿에 담을 수 있는 값이 없습니다.",
   "template.mixed": () => "템플릿에는 한 종류의 값만 담을 수 있습니다. 선수, 스태프, 구단 중 하나의 변경 사항만 고르세요.",
   "template.full": () => "템플릿을 더 만들 수 없습니다. 먼저 하나를 삭제하세요.",
+  "freezer.limits": (p) =>
+    `한계값은 순서에 맞게 ${p.min}~${p.max} 사이여야 합니다.`,
+  "freezer.until": () => `이미 지난 날짜입니다.`,
   "team.noTactics": () => "이 팀이 전술을 얼마나 익혔는지 읽을 수 없습니다. 이 게임 버전에서 아직 확인되지 않았거나, 팀이 직접 고른 전술을 쓰지 않습니다.",
   "guard.unknownBuild": () =>
     "FMLibreEditor는 이 게임 버전에서 아직 확인되지 않아 게임에 쓰지 않습니다. 위쪽 알림의 '그래도 편집'을 누르면 " +
@@ -2925,13 +2928,16 @@ export const ko: Strings = {
     boostedTag: "강화됨",
     boostedTagTitle: "게임 날짜가 바뀔 때까지 능력치가 최고입니다",
     frozen: "고정됨",
-    frozenTitle: (attributes, fitness, positions): string => {
+    frozenTitle: (attributes, fitness, positions, rules): string => {
+      if (rules && !attributes && !fitness && !positions) {
+        return "일부 항목이 따로 고정되어 있습니다";
+      }
       const frozen = [
         ...(attributes ? ["능력치"] : []),
         ...(fitness ? ["컨디션", "경기력"] : []),
         ...(positions ? ["포지션"] : []),
       ];
-      return `고정됨: ${frozen.join(", ")}`;
+      return `고정됨: ${frozen.join(", ")}${rules ? ", 일부 항목은 따로 고정" : ""}`;
     },
   },
 
@@ -4303,6 +4309,86 @@ export const ko: Strings = {
         },
       ],
     } as Record<string, { title: string; text: string }[]>,
+  },
+
+  freezer: {
+    menu: "고정 목록…",
+    byAttribute: "능력치별…",
+    title: "능력치별 고정",
+    values: "항목",
+    add: "추가…",
+    wholeGroups: "그룹 전체",
+    abilities: "능력",
+    remove: (name: string) => `${name} 제거`,
+    rule: "규칙",
+    rules: {
+      keep: "나빠지지 않음",
+      exact: "그대로 유지",
+      least: "최소",
+      most: "최대",
+      between: "범위",
+    },
+    notes: {
+      keep: "오른 만큼은 그때부터 유지됩니다.",
+      exact: "좋아지든 나빠지든 모든 변화를 되돌립니다.",
+      limits: "범위를 벗어난 값은 가까운 한계값이 됩니다.",
+    },
+    leastInput: "최소값",
+    mostInput: "최대값",
+    until: "기한",
+    noEnd: "기한 없음",
+    aDay: "날짜 지정",
+    lastDay: "마지막 날",
+    ruleKeep: "나빠지지 않음",
+    ruleExact: (value: number) => `${value} 유지`,
+    ruleLeast: (value: number) => `최소 ${value}`,
+    ruleMost: (value: number) => `최대 ${value}`,
+    ruleBoth: (least: number, most: number) => `${least}~${most}`,
+    untilDay: (day: string) => `${day}까지`,
+    ended: (day: string) => `${day}에 종료`,
+    table: "적용된 규칙",
+    value: "항목",
+    removeRule: (name: string) => `${name} 규칙 삭제`,
+    none: "아직 따로 고정한 항목이 없습니다.",
+    hint: "앱이 열려 있고 연결된 동안 유지됩니다.",
+    freeze: "고정",
+    takeOff: "규칙 해제",
+    all: "전체 고정 목록…",
+    close: "닫기",
+    frozenValues: (count: number) => `${format(count)}개 항목을 고정했습니다`,
+    frozenFor: (count: number) => `${playerCount(count)}을 고정했습니다`,
+    takenOff: (count: number) => `${playerCount(count)}의 규칙을 해제했습니다`,
+    removed: (name: string) => `${name} 규칙을 삭제했습니다`,
+    listTitle: "고정 목록",
+    listNote: "FMLibreEditor가 열려 있는 동안 이 세이브에서 유지하는 항목입니다.",
+    filter: "이름 또는 클럽으로 필터",
+    kindLabel: "종류",
+    allKinds: "전체",
+    byAttributeKind: "능력치별",
+    kinds: {
+      attributes: "능력치",
+      fitness: "컨디션 및 경기력",
+      positions: "포지션",
+      money: "자금",
+      development: "성장 속도",
+    },
+    name: "이름",
+    held: "고정 내용",
+    heldValues: (names: string, rule: string) => `${names}: ${rule}`,
+    balance: (amount: string) => `잔고: 최소 ${amount}`,
+    paced: (pace: string) => `성장: ${pace}`,
+    unfreezeColumn: "고정 해제",
+    unfreeze: (name: string) => `${name} 고정 해제`,
+    edit: "편집",
+    editName: (name: string) => `${name}의 규칙 편집`,
+    empty: "이 세이브에는 고정한 항목이 없습니다.",
+    noMatch: "일치하는 항목이 없습니다.",
+    count: (count: number) => `고정 ${format(count)}건`,
+    shownOf: (shown: number, total: number) => `${format(total)}건 중 ${format(shown)}건`,
+    unfreezeAll: "모두 해제",
+    unfreezeShown: (count: number) => `표시된 ${format(count)}건 해제`,
+    confirm: (count: number) => `${format(count)}건의 고정을 해제할까요?`,
+    unfroze: (count: number) => `${format(count)}건을 해제했습니다`,
   },
 
   career: {

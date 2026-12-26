@@ -260,6 +260,9 @@ const errors: ErrorTexts = {
   "template.empty": () => "Ninguno de los cambios elegidos es un valor que una plantilla pueda guardar.",
   "template.mixed": () => "Una plantilla guarda valores de un solo tipo. Elige solo cambios de jugadores, de empleados o de clubes.",
   "template.full": () => "No caben más plantillas. Elimina una primero.",
+  "freezer.limits": (p) =>
+    `Los límites deben estar en orden y entre ${p.min} y ${p.max}.`,
+  "freezer.until": () => `Ese día ya ha pasado.`,
   "team.noTactics": () =>
     "El editor no puede leer cuánto conoce este equipo su táctica: esta versión del juego no se ha comprobado, o el " +
     "equipo no juega una táctica que elijas tú.",
@@ -3038,7 +3041,10 @@ export const es: Strings = {
     boostedTag: "Potenciado",
     boostedTagTitle: "Sus atributos están al máximo hasta que cambie el día en el juego",
     frozen: "Congelado",
-    frozenTitle: (attributes, fitness, positions) => {
+    frozenTitle: (attributes, fitness, positions, rules) => {
+      if (rules && !attributes && !fitness && !positions) {
+        return "Algunos de sus valores están congelados por separado";
+      }
       const frozen = [
         ...(attributes ? ["sus atributos"] : []),
         ...(fitness ? ["su energía", "su ritmo"] : []),
@@ -3048,7 +3054,7 @@ export const es: Strings = {
       const listed = frozen.length > 0 ? `${frozen.join(", ")} y ${last}` : last;
       // Feminine only when his positions alone are frozen.
       const ending = attributes || fitness ? "congelados" : "congeladas";
-      return `${listed.charAt(0).toUpperCase()}${listed.slice(1)} están ${ending}`;
+      return `${listed.charAt(0).toUpperCase()}${listed.slice(1)} están ${ending}${rules ? ", y algunos valores por separado" : ""}`;
     },
   },
 
@@ -4422,6 +4428,88 @@ export const es: Strings = {
         },
       ],
     } as Record<string, { title: string; text: string }[]>,
+  },
+
+  freezer: {
+    menu: "Congelados…",
+    byAttribute: "Por atributo…",
+    title: "Congelar por atributo",
+    values: "Valores",
+    add: "Añadir…",
+    wholeGroups: "Grupos enteros",
+    abilities: "Habilidad",
+    remove: (name: string) => `Quitar ${name}`,
+    rule: "Regla",
+    rules: {
+      keep: "No empeora",
+      exact: "Se queda igual",
+      least: "Como mínimo",
+      most: "Como máximo",
+      between: "Entre",
+    },
+    notes: {
+      keep: "Lo que mejore se conserva a partir de entonces.",
+      exact: "Se deshace cualquier cambio, a mejor o a peor.",
+      limits: "Un valor fuera de ellos pasa al más cercano.",
+    },
+    leastInput: "Mínimo",
+    mostInput: "Máximo",
+    until: "Hasta",
+    noEnd: "Sin fin",
+    aDay: "Un día",
+    lastDay: "Último día",
+    ruleKeep: "no empeora",
+    ruleExact: (value: number) => `se queda en ${value}`,
+    ruleLeast: (value: number) => `como mínimo ${value}`,
+    ruleMost: (value: number) => `como máximo ${value}`,
+    ruleBoth: (least: number, most: number) => `de ${least} a ${most}`,
+    untilDay: (day: string) => `hasta el ${day}`,
+    ended: (day: string) => `terminó el ${day}`,
+    table: "Sus reglas",
+    value: "Valor",
+    removeRule: (name: string) => `Quitar la regla de ${name}`,
+    none: "Todavía no hay ningún valor retenido por separado.",
+    hint: "Se mantiene con la aplicación abierta y conectada.",
+    freeze: "Congelar",
+    takeOff: "Quitar regla",
+    all: "Todo lo congelado…",
+    close: "Cerrar",
+    frozenValues: (count: number) => (count === 1 ? "1 valor congelado" : `${format(count)} valores congelados`),
+    frozenFor: (count: number) =>
+      `Congelado para ${count === 1 ? "1 jugador" : `${format(count)} jugadores`}`,
+    takenOff: (count: number) =>
+      `Regla quitada a ${count === 1 ? "1 jugador" : `${format(count)} jugadores`}`,
+    removed: (name: string) => `Regla de ${name} quitada`,
+    listTitle: "Congelados",
+    listNote: "Lo que FMLibreEditor retiene en esta partida mientras está abierto.",
+    filter: "Filtrar por nombre o club",
+    kindLabel: "Tipo",
+    allKinds: "Todo",
+    byAttributeKind: "Por atributo",
+    kinds: {
+      attributes: "Atributos",
+      fitness: "Energía y ritmo",
+      positions: "Posiciones",
+      money: "Dinero",
+      development: "Ritmo de desarrollo",
+    },
+    name: "Nombre",
+    held: "Retenido",
+    heldValues: (names: string, rule: string) => `${names}: ${rule}`,
+    balance: (amount: string) => `Saldo: como mínimo ${amount}`,
+    paced: (pace: string) => `Desarrollo: ${pace}`,
+    unfreezeColumn: "Descongelar",
+    unfreeze: (name: string) => `Descongelar ${name}`,
+    edit: "Editar",
+    editName: (name: string) => `Editar las reglas de ${name}`,
+    empty: "No hay nada congelado en esta partida.",
+    noMatch: "Nada coincide.",
+    count: (count: number) => (count === 1 ? "1 congelación" : `${format(count)} congelaciones`),
+    shownOf: (shown: number, total: number) => `${format(shown)} de ${format(total)}`,
+    unfreezeAll: "Descongelar todo",
+    unfreezeShown: (count: number) => `Descongelar las ${format(count)} mostradas`,
+    confirm: (count: number) => (count === 1 ? "¿Descongelar esta?" : `¿Descongelar estas ${format(count)}?`),
+    unfroze: (count: number) => `Descongeladas: ${format(count)}`,
   },
 
   career: {
