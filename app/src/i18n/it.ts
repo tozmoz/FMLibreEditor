@@ -5708,5 +5708,33 @@ export const it: Strings = {
     reopen: "Riapri il profilo chiuso",
   },
 
+  saveCopy: {
+    menu: "Copie del salvataggio…",
+    title: "Copie del salvataggio",
+    on: "Copia il file del salvataggio prima della prima modifica",
+    note:
+      "Prima della prima modifica dopo la connessione, FMLibreEditor copia il file del salvataggio in una " +
+      "cartella propria. La copia è il salvataggio come il gioco l'ha scritto l'ultima volta, non il gioco com'è " +
+      "adesso: per conservare ciò che hai giocato da allora, salva prima nel gioco.",
+    keep: "Copie conservate per ogni carriera",
+    keepNote: "Quando viene fatta una nuova copia, le più vecchie oltre questo numero vengono eliminate.",
+    openFolder: "Apri cartella",
+    goBack: "Per tornare a una copia, mettila nella cartella dei salvataggi del gioco e caricala nel gioco.",
+    copying: "Copia del file del salvataggio prima della prima modifica…",
+    made: "C'è una copia del salvataggio, come il gioco l'ha scritto l'ultima volta.",
+    none: "Non è stata fatta nessuna copia del salvataggio",
+    goesOn:
+      "Le modifiche vengono fatte lo stesso. Per avere qualcosa a cui tornare, salva con un altro nome nel gioco.",
+    notKnown: "FMLibreEditor non sa in quale file sia questo salvataggio.",
+    notSaved: "Questa partita non è ancora stata salvata, quindi non ha un file.",
+    cloud: "Questo salvataggio è nel cloud, non in un file su questo computer.",
+    full: "Il disco è pieno.",
+    locked: "Un altro programma tiene bloccato il file del salvataggio.",
+    busy: "Il gioco ha continuato a scrivere il file del salvataggio per tutto il tempo.",
+    gone: "Il file del salvataggio non è più dove il gioco lo aveva.",
+    notAllowed: (detail) => `Il sistema non l'ha permesso: ${detail}.`,
+    other: (detail) => `Impossibile copiare il file: ${detail}.`,
+  },
+
   errors,
 };

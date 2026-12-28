@@ -8,6 +8,7 @@ mod freezer;
 mod people;
 mod planner;
 mod registration;
+mod save_copies;
 mod self_update;
 mod shaping;
 mod templates;
@@ -59,6 +60,7 @@ use crate::development::{Pace, day_number};
 use crate::freezer::Rules;
 use crate::people::PersonNote;
 use crate::registration::{RegistrationNote, WindowNote};
+use crate::save_copies::{CopyMark, SaveCopies};
 use crate::templates::{PendingMass, PendingTemplate, TEMPLATES_FILE};
 use crate::transfers::{Clauses, Revised};
 use crate::watching::{WATCH_FOLDER, WatchFile, watch_file_name};
@@ -138,6 +140,8 @@ struct Connection {
     /// Whether what was frozen and sped up in the career waits for the user's word before it is on again: the save's
     /// file is not known, so the app cannot tell the career from a copy of it (see `open_career`).
     held_back: bool,
+    /// Whether the save's file was copied before the first change (see `save_copies.rs`).
+    copied: CopyMark,
     /// What the hold last found of the game's clubs, for the stadiums renamed in the editor.
     clubs_seen: ClubsSeen,
     /// Whom the game's ids of people name among `players`, read when a profile first needs it (see `people`).
@@ -1164,6 +1168,7 @@ impl Connection {
             file,
             career: Career::default(),
             held_back: false,
+            copied: CopyMark::default(),
             clubs_seen,
             people,
             prizes: None,
@@ -1383,6 +1388,11 @@ impl Connection {
         self.held_back = self.file.is_none() && self.remembered(path).is_some_and(|entry| !entry.is_empty());
         self.frozen.waiting = self.held_back;
         if self.held_back { Refrozen::default() } else { self.restore_frozen(path) }
+    }
+
+    /// Whether opening the career gives it back what was frozen, sped up or held in it (see `open_career`).
+    fn restores(&self, path: Option<&Path>) -> bool {
+        self.file.is_some() && self.remembered(path).is_some_and(|entry| !entry.is_empty())
     }
 
     /// Turns on what waited for the user's word (see `open_career`).
@@ -2282,7 +2292,8 @@ impl Connection {
             self.clubs_seen.lost = self.clubs_lost();
             self.clubs_seen.checked = Some(Instant::now());
         }
-        if self.clubs_seen.same_save == Some(true) {
+        // Of a save just loaded, the file is copied first (see `save_copies::settle`), and the names wait a turn.
+        if self.clubs_seen.same_save == Some(true) && !self.copy_due() {
             // Checked here to be a save of this career, its clubs read again where they moved: the names are given
             // even after the game has loaded it again, when nothing else is written until the lists are read again.
             let _vouched = self.session.vouch_for_save();
@@ -5467,15 +5478,22 @@ async fn connect(
     let started = Instant::now();
     let path = file.0.clone();
     let folders = DataFolders::clone(&folders);
+    let copying = app.clone();
     let (connection, refrozen, pictures) = tauri::async_runtime::spawn_blocking(move || -> Result<_, Failure> {
         let pid = find_game(None)?;
         let process = Process::open_read_write(pid).or_else(|_| Process::open_read(pid))?;
+        // Nothing is written before the save's file is copied (see `save_copies.rs`).
+        process.hold_writes();
+        copying.state::<SaveCopies>().tell(&copying, None);
         let session = Session::connect(process, ArraySource::ProfileFirst)?;
         // The game's own logos, faces and flags, for where the graphics packs have none: only their catalog is read
         // now, which takes a few hundredths of a second.
         let pictures =
             GamePictures::folder_of(&session.game.exe_path).and_then(|folder| GamePictures::open(&folder).ok());
         let mut connection = Connection::load(Arc::new(session), &folders, None)?;
+        if connection.restores(path.as_deref()) {
+            connection.copy_first(&copying);
+        }
         let refrozen = connection.open_career(path.as_deref(), &folders);
         connection.take_record();
         connection.check_watch(None);
@@ -5571,7 +5589,7 @@ async fn reload(
         // Asked before the lists are read again, which takes what the game has loaded now for what the editor read.
         let loaded = old.session.save_changed();
         let places = old.places();
-        let Connection { mut session, save, frozen, log, history, records, watch, career, held_back, .. } = old;
+        let Connection { mut session, save, frozen, log, history, records, watch, career, held_back, copied, .. } = old;
         // The lists go before they are read again: the app would hold both meanwhile.
         drop((old.players, old.staff, old.clubs));
         if let Some(own) = Arc::get_mut(&mut session) {
@@ -5579,6 +5597,10 @@ async fn reload(
         }
         let kept = Kept { save: save.clone(), log, history, records, watch, loaded, places };
         let mut connection = Connection::load(session, &folders, Some(kept))?;
+        connection.copied = copied;
+        if loaded {
+            connection.session.process.hold_writes();
+        }
         if connection.save == save {
             connection.frozen = frozen;
             connection.career = career;
@@ -5586,6 +5608,9 @@ async fn reload(
             if loaded {
                 // The save loaded may be of an earlier day: each paced player's line starts again from what he has now.
                 connection.frozen.restart_development();
+            }
+            if !connection.frozen.is_empty() || !connection.frozen.boosts.is_empty() {
+                connection.copy_first(&app);
             }
             // A save loaded again has its stadiums' own names back: the ones the editor gave are given again now. So
             // are the counts of the squad rules it holds, which the game makes anew whenever it loads a save. The save
@@ -5600,6 +5625,9 @@ async fn reload(
             connection.take_record();
             connection.check_watch(None);
             return Ok((connection, (!settled.is_empty()).then_some(settled)));
+        }
+        if connection.restores(path.as_deref()) {
+            connection.copy_first(&app);
         }
         let refrozen = connection.open_career(path.as_deref(), &folders);
         connection.take_record();
@@ -8820,6 +8848,7 @@ pub fn run() {
                 careers: data.as_ref().map(|folder| folder.join(careers::CAREERS_FILE)),
                 templates: data.as_ref().map(|folder| folder.join(TEMPLATES_FILE)),
             });
+            app.manage(SaveCopies::new(data.as_ref().map(|folder| folder.join(save_copies::FOLDER))));
             app.manage(FrozenFile(data.map(|folder| folder.join(FROZEN_FILE))));
             let exports = std::env::var_os(EXPORTS_FOLDER)
                 .map(PathBuf::from)
@@ -8834,6 +8863,8 @@ pub fn run() {
             std::thread::spawn(move || {
                 loop {
                     std::thread::sleep(FREEZE_EVERY);
+                    // What it puts back is a change as any other: the save's file is copied before the first.
+                    save_copies::settle(&handle, Connection::hold_writes_next);
                     let state = handle.state::<AppState>();
                     let file = handle.state::<FrozenFile>();
                     if let Ok(mut guard) = state.lock()
@@ -8885,7 +8916,7 @@ pub fn run() {
                 responder.respond(picture_response(&app.state::<Graphics>(), &path));
             });
         })
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(save_copies::copying_first(tauri::generate_handler![
             detect_game,
             connect,
             current_connection,
@@ -9094,8 +9125,11 @@ pub fn run() {
             self_update::restart_app,
             bridge::bridge_status,
             bridge::set_up_bridge,
-            bridge::remove_bridge
-        ])
+            bridge::remove_bridge,
+            save_copies::save_copies,
+            save_copies::set_save_copies,
+            save_copies::open_save_copies
+        ]))
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
@@ -9112,6 +9146,7 @@ mod tests {
             include_str!("lib.rs"),
             include_str!("bridge.rs"),
             include_str!("planner.rs"),
+            include_str!("save_copies.rs"),
             include_str!("self_update.rs"),
             include_str!("watching.rs"),
         ];

@@ -1038,6 +1038,13 @@ dd,
   animation: toast-in var(--motion-toast) var(--ease-out);
 }
 
+/* The copy of the save's file made before the first change: over the word of that change, which comes as it is made, and
+   over the dialog that made it. */
+.save-copy-toast {
+  bottom: 60px;
+  padding-right: 12px;
+}
+
 /* The word of new notices comes by itself: it lies under a dialog, whose buttons it would cover. */
 .watch-toast[data-news] {
   z-index: 90;
@@ -6284,6 +6291,11 @@ button.destroy[aria-disabled="true"]:hover {
 
 .appearance-dialog .freeze-toggle {
   margin: 0;
+}
+
+.save-copies-open {
+  justify-self: start;
+  align-self: start;
 }
 
 .move-player {

@@ -6560,6 +6560,39 @@ export const en = {
     reopen: "Reopen the closed profile",
   },
 
+  /** The copy of the save's file made before the first change of a connection (see `SaveCopies.tsx`). */
+  saveCopy: {
+    /** The settings menu's item, and the dialog it opens: whether copies are made, and what they are. */
+    menu: "Save copies…",
+    title: "Copies of the save",
+    on: "Copy the save's file before the first change",
+    note:
+      "Before the first change after connecting, FMLibreEditor copies the save's file to a folder of its own. " +
+      "The copy is the save as the game last wrote it, not the game as it stands now: to keep what you played " +
+      "since, save in the game first.",
+    /** How many copies are kept, and the button that opens their folder, with how to go back to one. */
+    keep: "Copies kept of each career",
+    keepNote: "Once a new copy is made, the older ones past this number are deleted.",
+    openFolder: "Open folder",
+    goBack: "To go back to a copy, put it in the game's folder of saves and load it in the game.",
+    /** At the foot of the window: while the first change waits for the copy, and once it is there. */
+    copying: "Copying the save's file before the first change…",
+    made: "There is a copy of the save, as the game last wrote it.",
+    /** The notice where there is no copy: its title, what ends each of its texts, and why there is none. */
+    none: "No copy of the save was made",
+    goesOn: "Your changes are made all the same. For something to go back to, save under another name in the game.",
+    notKnown: "FMLibreEditor cannot tell which file this save is in.",
+    notSaved: "This game has not been saved yet, so it has no file.",
+    cloud: "This save is in the cloud, not in a file on this computer.",
+    full: "The disk is full.",
+    locked: "Another program has the save's file locked.",
+    busy: "The game was writing the save's file all the while.",
+    gone: "The save's file is no longer where the game had it.",
+    /** `detail` is what the system said, in its own words. */
+    notAllowed: (detail: string) => `The system did not allow it: ${detail}.`,
+    other: (detail: string) => `Copying the file failed: ${detail}.`,
+  },
+
   errors,
 };
 

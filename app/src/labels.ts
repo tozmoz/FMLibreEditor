@@ -468,6 +468,9 @@ export const freezerText = strings.freezer;
 /** The Appearance dialog: the interface scale, the table density, the attribute colours and the club's accent. */
 export const appearanceText = strings.appearance;
 
+/** The copy of the save's file made before the first change, and its settings (see `SaveCopies.tsx`). */
+export const saveCopyText = strings.saveCopy;
+
 /** The tabs of the profiles, the full-window button, the Overview's digest and the History tab (see `ProfileTabs`). */
 export const profileTabsText = strings.profileTabs;
 export const openProfilesText = strings.openProfiles;

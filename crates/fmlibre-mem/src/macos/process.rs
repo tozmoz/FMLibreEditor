@@ -3,6 +3,7 @@ use std::ops::Range;
 use std::os::unix::ffi::OsStringExt;
 use std::path::PathBuf;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use mach2::kern_return::KERN_SUCCESS;
@@ -92,6 +93,8 @@ pub struct Process {
     task: mach_port_t,
     pid: u32,
     writable: bool,
+    /// Whether writes are held back (see [`Process::hold_writes`]).
+    held: AtomicBool,
     /// Where the modules are mapped, and when that was read: a write never goes there.
     modules: Mutex<Option<(Instant, Vec<Range<u64>>)>>,
     /// What running one of the process's functions needs in it, once found (see `call.rs`; Apple silicon only).
@@ -120,7 +123,14 @@ impl Process {
     }
 
     fn open(pid: u32, writable: bool) -> Result<Self> {
-        Ok(Self { task: task_port(pid)?, pid, writable, modules: Mutex::new(None), calls: Mutex::new(None) })
+        Ok(Self {
+            task: task_port(pid)?,
+            pid,
+            writable,
+            held: AtomicBool::new(false),
+            modules: Mutex::new(None),
+            calls: Mutex::new(None),
+        })
     }
 
     pub fn pid(&self) -> u32 {
@@ -130,6 +140,30 @@ impl Process {
     /// Whether the process was opened for writing.
     pub fn can_write(&self) -> bool {
         self.writable
+    }
+
+    /// Refuses every write from now on, and memory taken or a function run in the process, with [`Error::Held`], until
+    /// [`Process::release_writes`]: the app holds them until the save's file is copied. A process is opened without.
+    pub fn hold_writes(&self) {
+        self.held.store(true, Ordering::SeqCst);
+    }
+
+    /// Lets writes through again after [`Process::hold_writes`].
+    pub fn release_writes(&self) {
+        self.held.store(false, Ordering::SeqCst);
+    }
+
+    /// Whether writes are held back (see [`Process::hold_writes`]).
+    pub fn writes_held(&self) -> bool {
+        self.held.load(Ordering::SeqCst)
+    }
+
+    /// An error where nothing may be changed in the process now: opened for reading only, or its writes held back.
+    pub(super) fn check_writable(&self) -> Result<()> {
+        if !self.writable {
+            return Err(Error::ReadOnly);
+        }
+        if self.writes_held() { Err(Error::Held) } else { Ok(()) }
     }
 
     pub(crate) fn task(&self) -> mach_port_t {
@@ -193,9 +227,7 @@ impl Process {
     /// module's code or data, is refused before the kernel is asked. The range may run over
     /// several such regions in a row, as a block does in a region that something has split.
     pub fn write_bytes(&self, addr: u64, data: &[u8]) -> Result<()> {
-        if !self.writable {
-            return Err(Error::ReadOnly);
-        }
+        self.check_writable()?;
         self.write_checked(addr, data)
     }
 
@@ -207,9 +239,7 @@ impl Process {
     /// gave out. Tagged `VM_MEMORY_APPLICATION_SPECIFIC_1`, so that `vmmap` shows it apart from the game's; it is not
     /// given back while the game runs.
     pub fn allocate(&self, len: usize) -> Result<u64> {
-        if !self.writable {
-            return Err(Error::ReadOnly);
-        }
+        self.check_writable()?;
         let mut at: mach_vm_address_t = 0;
         let flags = VM_FLAGS_ANYWHERE | (EDITOR_MEMORY_TAG << 24);
         let code = unsafe { mach_vm_allocate(self.task, &mut at, len as mach_vm_size_t, flags) };
@@ -225,9 +255,7 @@ impl Process {
     /// (`__DATA_CONST`, `__AUTH_CONST`). Its code, what it only reads, and the heap are refused before the kernel is
     /// asked, as for [`Process::write_bytes`]. The editor writes very few statics, each as the game would.
     pub fn write_static(&self, addr: u64, data: &[u8]) -> Result<()> {
-        if !self.writable {
-            return Err(Error::ReadOnly);
-        }
+        self.check_writable()?;
         if data.is_empty() {
             return Ok(());
         }
@@ -360,6 +388,14 @@ mod tests {
 
         let read_only = Process::open_read(std::process::id()).expect("open this process");
         assert!(matches!(read_only.write_bytes(addr, &[1]), Err(Error::ReadOnly)));
+
+        // Held back, nothing is written until the writes are let through.
+        process.hold_writes();
+        assert!(matches!(process.write_bytes(addr, &[9]), Err(Error::Held)));
+        assert!(matches!(process.write_static(data, &[9]), Err(Error::Held)));
+        assert!(matches!(process.allocate(0x1000), Err(Error::Held)));
+        process.release_writes();
+        process.write_bytes(addr, &[9]).expect("write once let through");
         drop(heap);
     }
 

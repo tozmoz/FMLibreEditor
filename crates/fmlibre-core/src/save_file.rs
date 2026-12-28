@@ -58,12 +58,35 @@ impl SaveFile {
         format!("{folder}{}", self.name).to_lowercase()
     }
 
+    /// Whether it is the copy the game makes on the computer of a save in the cloud, in its folder of temporary files
+    /// (`.../Football Manager 27/Temporary`): the game writes and lets go of it as it likes.
+    pub fn is_cloud_copy(&self) -> bool {
+        self.is_in("temporary")
+    }
+
+    /// Where the file of the save the game calls `loaded` is: the copy of a rolling save it names
+    /// (`My career (v02)`), beside this one; its own path where the game does not say.
+    pub fn path_of(&self, loaded: Option<&LoadedSave>) -> String {
+        match loaded {
+            Some(LoadedSave::Named(name)) if is_name_of(name, self) => {
+                let folder = self.path.len() - self.path.rsplit(['/', '\\']).next().map_or(0, str::len);
+                format!("{}{name}.fm", &self.path[..folder])
+            }
+            _ => self.path.clone(),
+        }
+    }
+
     /// Whether it is in the folder the game keeps the saves on the computer in (`.../Football Manager 27/games`), and
     /// so not the copy it makes elsewhere of one in the cloud.
     fn is_on_computer(&self) -> bool {
+        self.is_in("games")
+    }
+
+    /// Whether it is in the folder `name` of the game's own.
+    fn is_in(&self, name: &str) -> bool {
         let path = self.path.to_lowercase();
         let mut folders = path.rsplit(['/', '\\']).skip(1);
-        folders.next() == Some("games") && folders.next().is_some_and(|folder| folder.starts_with("football manager"))
+        folders.next() == Some(name) && folders.next().is_some_and(|folder| folder.starts_with("football manager"))
     }
 }
 
@@ -295,6 +318,20 @@ mod tests {
         assert_eq!(SaveFile::of("C:/games/Wolves (v2 squad).fm").expect("a save file").name, "Wolves (v2 squad)");
         assert_eq!(SaveFile::of("C:/games/notes.txt"), None);
         assert_eq!(SaveFile::of("C:/games/.fm"), None);
+    }
+
+    #[test]
+    fn the_file_to_copy_is_the_one_the_game_names() {
+        let file = SaveFile::of(PATH).expect("a save file");
+        let named = |name: &str| file.path_of(Some(&LoadedSave::Named(name.to_owned())));
+        assert_eq!(file.path_of(None), PATH);
+        assert_eq!(named("Lisbon - year 3"), PATH);
+        assert_eq!(named("Lisbon - year 3 (v02)"), PATH.replace(".fm", " (v02).fm"));
+        assert_eq!(named("Another"), PATH);
+        assert!(!file.is_cloud_copy());
+        let cloud = "C:/Users/x/AppData/Local/Sports Interactive/Football Manager 27/Temporary/Lisbon - year 3.fm";
+        assert!(SaveFile::of(cloud).expect("a save file").is_cloud_copy());
+        assert!(!SaveFile::of("D:/Temporary/Lisbon.fm").expect("a save file").is_cloud_copy());
     }
 
     #[test]

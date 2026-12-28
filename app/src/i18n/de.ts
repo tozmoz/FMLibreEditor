@@ -5764,5 +5764,35 @@ export const de: Strings = {
     reopen: "Geschlossenes Profil wieder öffnen",
   },
 
+  saveCopy: {
+    menu: "Spielstandkopien…",
+    title: "Kopien des Spielstands",
+    on: "Spielstanddatei vor der ersten Änderung kopieren",
+    note:
+      "Vor der ersten Änderung nach dem Verbinden kopiert FMLibreEditor die Spielstanddatei in einen eigenen " +
+      "Ordner. Die Kopie ist der Spielstand, wie ihn das Spiel zuletzt geschrieben hat, nicht das Spiel, wie es " +
+      "gerade ist: Um das seither Gespielte zu behalten, speichern Sie zuerst im Spiel.",
+    keep: "Aufbewahrte Kopien je Karriere",
+    keepNote: "Sobald eine neue Kopie gemacht ist, werden ältere über diese Zahl hinaus gelöscht.",
+    openFolder: "Ordner öffnen",
+    goBack:
+      "Um zu einer Kopie zurückzukehren, legen Sie sie in den Spielstandordner des Spiels und laden Sie sie dort.",
+    copying: "Die Spielstanddatei wird vor der ersten Änderung kopiert…",
+    made: "Es gibt eine Kopie des Spielstands, wie ihn das Spiel zuletzt geschrieben hat.",
+    none: "Es wurde keine Kopie des Spielstands gemacht",
+    goesOn:
+      "Ihre Änderungen werden trotzdem ausgeführt. Um etwas zum Zurückkehren zu haben, speichern Sie im Spiel " +
+      "unter einem anderen Namen.",
+    notKnown: "FMLibreEditor erkennt nicht, in welcher Datei dieser Spielstand ist.",
+    notSaved: "Dieses Spiel wurde noch nicht gespeichert und hat daher keine Datei.",
+    cloud: "Dieser Spielstand liegt in der Cloud, nicht in einer Datei auf diesem Computer.",
+    full: "Der Datenträger ist voll.",
+    locked: "Ein anderes Programm hat die Spielstanddatei gesperrt.",
+    busy: "Das Spiel hat die ganze Zeit in die Spielstanddatei geschrieben.",
+    gone: "Die Spielstanddatei ist nicht mehr dort, wo das Spiel sie hatte.",
+    notAllowed: (detail) => `Das System hat es nicht erlaubt: ${detail}.`,
+    other: (detail) => `Die Datei konnte nicht kopiert werden: ${detail}.`,
+  },
+
   errors,
 };

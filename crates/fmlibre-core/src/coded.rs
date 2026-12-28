@@ -32,6 +32,7 @@ impl Coded for MemoryError {
             MemoryError::Read { .. } => "memory.read",
             MemoryError::Write { .. } => "memory.write",
             MemoryError::ReadOnly => "memory.readOnly",
+            MemoryError::Held => "memory.held",
             MemoryError::NotWritable { .. } => "memory.notWritable",
             #[cfg(windows)]
             MemoryError::InvalidPe { .. } => "memory.invalidPe",
@@ -62,7 +63,7 @@ impl Coded for MemoryError {
             MemoryError::InvalidPe { base, .. } => vec![("address", format!("{base:#x}"))],
             #[cfg(target_os = "macos")]
             MemoryError::InvalidMachO { base, .. } => vec![("address", format!("{base:#x}"))],
-            MemoryError::ReadOnly => Vec::new(),
+            MemoryError::ReadOnly | MemoryError::Held => Vec::new(),
         }
     }
 }

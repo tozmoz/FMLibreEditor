@@ -472,6 +472,20 @@ gives the new names again: on connecting, on a reload, and from its hold, which 
 notices when the game has loaded a save (the clubs' array has moved), checks it is the same
 save before writing, and reads the clubs again (see `Connection::hold_stadiums`).
 
+The copies of saves' files are in `save-copies` in the data folder (see
+`app/src-tauri/src/save_copies.rs`). `connect` has the game's process refuse every write
+(`Process::hold_writes`), whichever part of the editor makes it, until the save's file was copied, or
+was reported as not copied. The copy is made before every command but those `NO_WRITES` lists, so a
+new command that only reads belongs there: one left out makes the copy early, and one listed that
+writes fails with `memory.held`. What the app writes by itself (freezes, boosts, development, the
+names of stadiums) waits for the copy too: where a career has any, the copy is made as the app
+connects. A save loaded later is copied before the first change to it. A file the game wrote within
+the last two seconds, or while it was copied, is tried again for up to 20 s. The copy is written to
+`fmlibre-copying.part` and renamed once whole. `copies.json` lists the copies and keeps the settings;
+only a file it names, with the size and time the app gave it, is ever removed. While the game has not
+written the save since the newest copy, that one stands and no other is made. `ON_BY_DEFAULT` says
+whether copies are made where the user has not chosen.
+
 Exports go to `Documents\FMLibreEditor\Exports` (`~/Documents/FMLibreEditor/Exports` on
 macOS); `FMLIBRE_EXPORTS` names another folder. The columns and the JSON keys are in
 `crates/fmlibre-core/src/export.rs`. The Changes view's export (`export_changes`) is CSV only: the

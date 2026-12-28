@@ -190,6 +190,8 @@ import type {
   Line,
   Phase,
   RoleFit,
+  SaveCopies,
+  SaveCopyStatus,
   WonderkidRequest,
 } from "../types";
 
@@ -6665,6 +6667,34 @@ const noPlayers = new URLSearchParams(window.location.search).has("noplayers");
  * is read again.
  */
 let saveChanged = new URLSearchParams(window.location.search).has("savechanged");
+/**
+ * The copy of the save's file before the first edit applied. `?savecopy=` previews one that is not made: `notKnown`,
+ * `notSaved`, `cloud`, or why it failed (`full`, `locked`, `busy`, `gone`, `notAllowed`, `other`).
+ */
+const copyAsked = new URLSearchParams(window.location.search).get("savecopy");
+let mockCopies: SaveCopies = { on: true, keep: 3, status: null };
+
+function tellCopy(status: SaveCopyStatus): void {
+  mockCopies = { ...mockCopies, status };
+  window.dispatchEvent(new CustomEvent("save-copy", { detail: status }));
+}
+
+async function copyFirst(): Promise<void> {
+  if (!mockCopies.on || mockCopies.status !== null) {
+    return;
+  }
+  if (copyAsked === "notKnown" || copyAsked === "notSaved" || copyAsked === "cloud") {
+    tellCopy({ state: copyAsked });
+    return;
+  }
+  tellCopy({ state: "copying" });
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  tellCopy(
+    copyAsked === null
+      ? { state: "made", file: "Lindenau - season 3 (copy 2027-01-02 15.04.05).fm" }
+      : ({ state: "failed", reason: copyAsked, detail: "Access is denied. (os error 5)" } as SaveCopyStatus),
+  );
+}
 
 /**
  * The career the game has loaded, made when it is first asked for. `?career=new` previews a save file the app has not
@@ -6938,7 +6968,17 @@ const COMMAND_MS = Math.max(0, Number(new URLSearchParams(window.location.search
 
 export async function mockInvoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   await new Promise((resolve) => setTimeout(resolve, COMMAND_MS));
+  if (command === "apply_edits") {
+    await copyFirst();
+  }
   switch (command) {
+    case "save_copies":
+      return mockCopies as T;
+    case "set_save_copies":
+      mockCopies = { ...mockCopies, on: args?.on === true, keep: Number(args?.keep) };
+      return mockCopies as T;
+    case "open_save_copies":
+      return null as T;
     case "detect_game": {
       const noBridge: Failure = {
         code: "memory.noBridge",

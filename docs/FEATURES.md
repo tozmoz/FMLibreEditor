@@ -341,6 +341,12 @@ game gave apart from what the app added. The app remembers it for the save.
   FM27 it has not been checked with yet.
 - It notices when the game loads a save or goes back to its main menu, and then changes
   nothing, freezes included, until you reload the data.
+- Before the first change after you connect, it copies the save's file to a folder of its own and
+  keeps the newest three copies of each career. The copy is the save **as the game last wrote it**,
+  not the game as it stands: save in the game first to keep what you played since. **Save
+  copies…** in the settings turns this off, sets how many are kept and opens the folder. Where
+  there is no file to copy (a save in the cloud, a new game not saved yet, a file it cannot tell)
+  or copying fails, it says that no copy was made and lets you go on.
 
 Even so: use it with offline, single-player saves, and back up your save before editing.
 

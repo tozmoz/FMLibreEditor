@@ -167,8 +167,10 @@ exception it makes on its own: when it starts (at most once every six hours), an
 release, sending nothing about you, your computer or your game. An update is downloaded from
 GitHub only when you click **Update**. The app reads and changes the memory of the Football
 Manager 27 process it connects to and nothing else on your system; on disk it writes only its
-own settings, its change history and its records of how your careers' players develop, and the
-exports you ask for.
+own settings, its change history and its records of how your careers' players develop, a copy
+of your save's file before the first change of a session (the newest few of each career; you can
+turn this off), and the exports you ask for. It reads the save's file to copy it, and never
+changes it.
 
 ## License
 

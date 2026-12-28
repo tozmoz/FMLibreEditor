@@ -5584,5 +5584,32 @@ export const tr: Strings = {
     reopen: "Kapatılan profili yeniden aç",
   },
 
+  saveCopy: {
+    menu: "Kayıt kopyaları…",
+    title: "Kaydın kopyaları",
+    on: "İlk değişiklikten önce kayıt dosyasını kopyala",
+    note:
+      "FMLibreEditor, bağlandıktan sonraki ilk değişiklikten önce kayıt dosyasını kendi klasörüne kopyalar. " +
+      "Kopya, oyunun şu anki hâli değil, kaydın oyun tarafından en son yazılmış hâlidir: o zamandan beri " +
+      "oynadıklarını korumak için önce oyunda kaydet.",
+    keep: "Her kariyer için saklanan kopya sayısı",
+    keepNote: "Yeni bir kopya alındığında bu sayıyı aşan eski kopyalar silinir.",
+    openFolder: "Klasörü aç",
+    goBack: "Bir kopyaya dönmek için onu oyunun kayıt klasörüne koy ve oyunda yükle.",
+    copying: "İlk değişiklikten önce kayıt dosyası kopyalanıyor…",
+    made: "Kaydın, oyunun en son yazdığı hâliyle bir kopyası var.",
+    none: "Kaydın kopyası alınmadı",
+    goesOn: "Değişikliklerin yine de yapılır. Geri dönebileceğin bir şey olsun istersen oyunda başka bir adla kaydet.",
+    notKnown: "FMLibreEditor bu kaydın hangi dosyada olduğunu anlayamıyor.",
+    notSaved: "Bu oyun henüz kaydedilmedi, bu yüzden dosyası yok.",
+    cloud: "Bu kayıt bu bilgisayardaki bir dosyada değil, bulutta.",
+    full: "Disk dolu.",
+    locked: "Kayıt dosyasını başka bir program kilitlemiş.",
+    busy: "Oyun bu süre boyunca kayıt dosyasını yazıyordu.",
+    gone: "Kayıt dosyası artık oyunun tuttuğu yerde değil.",
+    notAllowed: (detail) => `Sistem buna izin vermedi: ${detail}.`,
+    other: (detail) => `Dosya kopyalanamadı: ${detail}.`,
+  },
+
   errors,
 };

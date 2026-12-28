@@ -5933,6 +5933,33 @@ export const ptPT: Strings = {
     reopen: "Reabrir o perfil fechado",
   },
 
+  saveCopy: {
+    menu: "Cópias do jogo gravado…",
+    title: "Cópias do jogo gravado",
+    on: "Copiar o ficheiro do jogo gravado antes da primeira alteração",
+    note:
+      "Antes da primeira alteração depois de ligar, o FMLibreEditor copia o ficheiro do jogo gravado para uma " +
+      "pasta própria. A cópia é o jogo gravado tal como o jogo o escreveu pela última vez, não o jogo como está " +
+      "agora: para manter o que jogou desde então, grave primeiro no jogo.",
+    keep: "Cópias mantidas de cada carreira",
+    keepNote: "Quando é feita uma nova cópia, as mais antigas além deste número são apagadas.",
+    openFolder: "Abrir pasta",
+    goBack: "Para voltar a uma cópia, coloque-a na pasta de jogos gravados do jogo e carregue-a no jogo.",
+    copying: "A copiar o ficheiro do jogo gravado antes da primeira alteração…",
+    made: "Há uma cópia do jogo gravado, tal como o jogo o escreveu pela última vez.",
+    none: "Não foi feita nenhuma cópia do jogo gravado",
+    goesOn: "As alterações são feitas na mesma. Para ter a que voltar, grave com outro nome no jogo.",
+    notKnown: "O FMLibreEditor não sabe em que ficheiro está este jogo gravado.",
+    notSaved: "Este jogo ainda não foi gravado, por isso não tem ficheiro.",
+    cloud: "Este jogo gravado está na nuvem, não num ficheiro neste computador.",
+    full: "O disco está cheio.",
+    locked: "Outro programa está a bloquear o ficheiro do jogo gravado.",
+    busy: "O jogo esteve sempre a escrever no ficheiro do jogo gravado.",
+    gone: "O ficheiro do jogo gravado já não está onde o jogo o tinha.",
+    notAllowed: (detail) => `O sistema não o permitiu: ${detail}.`,
+    other: (detail) => `Não foi possível copiar o ficheiro: ${detail}.`,
+  },
+
   errors,
 };
 

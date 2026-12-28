@@ -47,6 +47,7 @@ import { ClubOpener, type OpenClub } from "./Picture";
 import { PlayerBrowser } from "./PlayerBrowser";
 import { restored, useSnapshot } from "./restore";
 import { SaveChangedNotice, useSaveChanged } from "./SaveChangedNotice";
+import { SaveCopyNotice, SaveCopyToast, useSaveCopy } from "./SaveCopies";
 import { SkeletonWorkspace } from "./Skeleton";
 import { MyClub } from "./MyClub";
 import {
@@ -282,6 +283,7 @@ function App() {
   const [askedUpdate, setAskedUpdate] = useState(false);
   // Whether the game has loaded a save, or gone back to its main menu, since the data was read.
   const saveChanged = useSaveChanged(connection !== null, dataVersion);
+  const saveCopy = useSaveCopy();
   // The career the game has loaded: its name and test mark, and whether what was frozen in it waits for the user.
   const { career, set: setCareer, reload: reloadCareer } = useCareer(connection !== null, dataVersion);
   // The career's favourites and the profiles it opened last: asked when the app connects and when the game is read
@@ -1006,6 +1008,7 @@ function App() {
           />
         )}
         {connection && saveChanged && <SaveChangedNotice busy={busy !== null} onReload={reload} />}
+        {connection && <SaveCopyNotice status={saveCopy.status} onDismiss={saveCopy.dismiss} />}
         {connection && career && <CareerNotice career={career} version={readings} onOpened={careerOpened} />}
         {connection && refrozen && (
           <FrozenNotice refrozen={refrozen} onDismiss={() => setRefrozen(null)} onCleared={careerCleared} />
@@ -1121,6 +1124,7 @@ function App() {
           <WrittenNotice key={written[0]} count={written.length} onUndo={undoWritten} onGone={forgetWritten} />
         )}
         {connection && written === null && <WatchToast onShow={showNotices} />}
+        <SaveCopyToast status={saveCopy.status} onDismiss={saveCopy.dismiss} />
       </div>
 
       <footer className="colophon">

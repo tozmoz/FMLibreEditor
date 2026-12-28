@@ -3451,3 +3451,21 @@ export interface YouthIntakes {
   marked: boolean;
   intakes: Intake[];
 }
+
+/** How the copy of the save's file before the first change goes, or went (`Status` in `save_copies.rs`). */
+export type SaveCopyStatus =
+  | { state: "copying" | "notKnown" | "notSaved" | "cloud" }
+  | { state: "made"; file: string }
+  | {
+      state: "failed";
+      reason: "full" | "locked" | "busy" | "gone" | "notAllowed" | "other";
+      /** What the system said, for the last two. */
+      detail: string | null;
+    };
+
+/** The settings of the copies: whether they are made, and how many a career keeps; and how the last one went. */
+export interface SaveCopies {
+  on: boolean;
+  keep: number;
+  status: SaveCopyStatus | null;
+}

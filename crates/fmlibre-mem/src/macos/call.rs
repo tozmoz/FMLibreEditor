@@ -22,7 +22,7 @@ use std::ffi::CStr;
 use super::macho::MachImage;
 use super::module::list_modules;
 use super::process::Process;
-use crate::error::{Error, Result};
+use crate::error::Result;
 
 /// What a call needs in the process: found and taken the first time.
 #[derive(Debug, Clone, Copy)]
@@ -80,15 +80,13 @@ impl Process {
     /// with `argument`, waits for it to return, and gives back what it returned (see the module's notes). No code is
     /// written into the process. Gives up after ten seconds for each step. Only on Apple silicon.
     pub fn call(&self, function: u64, argument: u64) -> Result<u64> {
-        if !self.can_write() {
-            return Err(Error::ReadOnly);
-        }
+        self.check_writable()?;
         #[cfg(target_arch = "aarch64")]
         return running::call(self, function, argument);
         #[cfg(not(target_arch = "aarch64"))]
         {
             let _ = (function, argument);
-            Err(Error::Call { reason: "the editor runs the game's functions on Apple silicon only" })
+            Err(crate::error::Error::Call { reason: "the editor runs the game's functions on Apple silicon only" })
         }
     }
 }
@@ -391,6 +389,7 @@ mod tests {
     use std::ffi::c_char;
 
     use super::*;
+    use crate::error::Error;
 
     #[test]
     fn finds_a_system_function_where_the_process_has_it() {

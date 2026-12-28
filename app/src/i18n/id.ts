@@ -5521,5 +5521,32 @@ export const id: Strings = {
     reopen: "Buka lagi profil yang ditutup",
   },
 
+  saveCopy: {
+    menu: "Salinan save…",
+    title: "Salinan save",
+    on: "Salin file save sebelum perubahan pertama",
+    note:
+      "Sebelum perubahan pertama setelah terhubung, FMLibreEditor menyalin file save ke foldernya sendiri. " +
+      "Salinan itu adalah save seperti terakhir ditulis game, bukan keadaan game sekarang: untuk menyimpan yang " +
+      "sudah kamu mainkan sejak itu, simpan dulu di game.",
+    keep: "Salinan yang disimpan per karier",
+    keepNote: "Setelah salinan baru dibuat, salinan lama yang melebihi jumlah ini dihapus.",
+    openFolder: "Buka folder",
+    goBack: "Untuk kembali ke sebuah salinan, taruh di folder save game lalu muat di game.",
+    copying: "Menyalin file save sebelum perubahan pertama…",
+    made: "Ada salinan save, seperti terakhir ditulis game.",
+    none: "Salinan save tidak dibuat",
+    goesOn: "Perubahanmu tetap dilakukan. Agar punya sesuatu untuk kembali, simpan dengan nama lain di game.",
+    notKnown: "FMLibreEditor tidak tahu save ini ada di file mana.",
+    notSaved: "Game ini belum pernah disimpan, jadi belum punya file.",
+    cloud: "Save ini ada di cloud, bukan di file di komputer ini.",
+    full: "Disk penuh.",
+    locked: "Program lain mengunci file save.",
+    busy: "Game terus menulis file save selama itu.",
+    gone: "File save tidak lagi ada di tempat game menyimpannya.",
+    notAllowed: (detail) => `Sistem tidak mengizinkannya: ${detail}.`,
+    other: (detail) => `Gagal menyalin file: ${detail}.`,
+  },
+
   errors,
 };

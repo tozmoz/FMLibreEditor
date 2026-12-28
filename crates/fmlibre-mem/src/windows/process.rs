@@ -1,5 +1,6 @@
 use std::ffi::c_void;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use windows_sys::Win32::Foundation::{
     APPMODEL_ERROR_NO_PACKAGE, ERROR_INSUFFICIENT_BUFFER, ERROR_SUCCESS, HANDLE, WAIT_OBJECT_0, WAIT_TIMEOUT,
@@ -76,6 +77,8 @@ pub struct Process {
     handle: OwnedHandle,
     pid: u32,
     writable: bool,
+    /// Whether writes are held back (see [`Process::hold_writes`]).
+    held: AtomicBool,
 }
 
 // Process handles may be used from any thread; ReadProcessMemory and WriteProcessMemory are thread-safe.
@@ -99,7 +102,7 @@ impl Process {
         if handle.is_null() {
             return Err(Error::last("OpenProcess"));
         }
-        Ok(Self { handle: OwnedHandle(handle), pid, writable })
+        Ok(Self { handle: OwnedHandle(handle), pid, writable, held: AtomicBool::new(false) })
     }
 
     pub fn pid(&self) -> u32 {
@@ -109,6 +112,30 @@ impl Process {
     /// Whether the process was opened for writing.
     pub fn can_write(&self) -> bool {
         self.writable
+    }
+
+    /// Refuses every write from now on, and memory taken or a function run in the process, with [`Error::Held`], until
+    /// [`Process::release_writes`]: the app holds them until the save's file is copied. A process is opened without.
+    pub fn hold_writes(&self) {
+        self.held.store(true, Ordering::SeqCst);
+    }
+
+    /// Lets writes through again after [`Process::hold_writes`].
+    pub fn release_writes(&self) {
+        self.held.store(false, Ordering::SeqCst);
+    }
+
+    /// Whether writes are held back (see [`Process::hold_writes`]).
+    pub fn writes_held(&self) -> bool {
+        self.held.load(Ordering::SeqCst)
+    }
+
+    /// An error where nothing may be changed in the process now: opened for reading only, or its writes held back.
+    fn check_writable(&self) -> Result<()> {
+        if !self.writable {
+            return Err(Error::ReadOnly);
+        }
+        if self.writes_held() { Err(Error::Held) } else { Ok(()) }
     }
 
     pub(crate) fn raw_handle(&self) -> HANDLE {
@@ -181,9 +208,7 @@ impl Process {
     /// nothing of it, so what lives there must never be handed to the game to let go of (see the count of holders the
     /// editor gives its strings). It is not given back while the game runs.
     pub fn allocate(&self, len: usize) -> Result<u64> {
-        if !self.writable {
-            return Err(Error::ReadOnly);
-        }
+        self.check_writable()?;
         let at =
             unsafe { VirtualAllocEx(self.handle.0, std::ptr::null(), len, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE) };
         if at.is_null() {
@@ -196,9 +221,7 @@ impl Process {
     /// `argument`, waits for it to return, and gives back the low 32 bits of what it returned: what Windows keeps of a
     /// thread's result. No code is written into the process. Gives up after `CALL_WAIT` milliseconds.
     pub fn call(&self, function: u64, argument: u64) -> Result<u32> {
-        if !self.writable {
-            return Err(Error::ReadOnly);
-        }
+        self.check_writable()?;
         // SAFETY: the address is only ever run in the other process, as the start of its new thread.
         let start: LPTHREAD_START_ROUTINE = unsafe { std::mem::transmute::<u64, LPTHREAD_START_ROUTINE>(function) };
         let mut id = 0u32;
@@ -239,9 +262,7 @@ impl Process {
 
     /// Writes `data` at `addr` when the whole range lies in one region that `allowed` lets the editor write.
     fn write_where(&self, addr: u64, data: &[u8], allowed: fn(&Region) -> bool) -> Result<()> {
-        if !self.writable {
-            return Err(Error::ReadOnly);
-        }
+        self.check_writable()?;
         if data.is_empty() {
             return Ok(());
         }
@@ -290,6 +311,23 @@ mod tests {
 
         let read_only = Process::open_read(std::process::id()).expect("open this process");
         assert!(matches!(read_only.write_bytes(addr, &[1]), Err(Error::ReadOnly)));
+    }
+
+    #[test]
+    fn nothing_is_written_taken_or_run_while_writes_are_held() {
+        let process = Process::open_read_write(std::process::id()).expect("open self");
+        let heap = vec![7u8; 64];
+        let addr = heap.as_ptr() as u64;
+        process.hold_writes();
+        assert!(process.writes_held());
+        assert!(matches!(process.write_bytes(addr, &[1]), Err(Error::Held)));
+        assert!(matches!(process.write_static(addr, &[1]), Err(Error::Held)));
+        assert!(matches!(process.allocate(64), Err(Error::Held)));
+        assert!(matches!(process.call(addr, 0), Err(Error::Held)));
+        assert_eq!(process.read_bytes(addr, 1).expect("read"), [7]);
+        process.release_writes();
+        process.write_bytes(addr, &[1]).expect("write once let through");
+        assert_eq!(process.read_bytes(addr, 1).expect("read"), [1]);
         drop(heap);
     }
 

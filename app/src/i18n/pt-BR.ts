@@ -5938,6 +5938,33 @@ export const ptBR: Strings = {
     reopen: "Reabrir o perfil fechado",
   },
 
+  saveCopy: {
+    menu: "Cópias do save…",
+    title: "Cópias do save",
+    on: "Copiar o arquivo do save antes da primeira alteração",
+    note:
+      "Antes da primeira alteração depois de conectar, o FMLibreEditor copia o arquivo do save para uma pasta " +
+      "própria. A cópia é o save como o jogo o gravou pela última vez, não o jogo como está agora: para manter o " +
+      "que você jogou desde então, salve antes no jogo.",
+    keep: "Cópias mantidas de cada carreira",
+    keepNote: "Quando uma nova cópia é feita, as mais antigas além deste número são apagadas.",
+    openFolder: "Abrir pasta",
+    goBack: "Para voltar a uma cópia, coloque-a na pasta de saves do jogo e carregue-a no jogo.",
+    copying: "Copiando o arquivo do save antes da primeira alteração…",
+    made: "Há uma cópia do save, como o jogo o gravou pela última vez.",
+    none: "Nenhuma cópia do save foi feita",
+    goesOn: "Suas alterações são feitas mesmo assim. Para ter a que voltar, salve com outro nome no jogo.",
+    notKnown: "O FMLibreEditor não sabe em que arquivo está este save.",
+    notSaved: "Este jogo ainda não foi salvo, então não tem arquivo.",
+    cloud: "Este save está na nuvem, não em um arquivo neste computador.",
+    full: "O disco está cheio.",
+    locked: "Outro programa está bloqueando o arquivo do save.",
+    busy: "O jogo ficou gravando o arquivo do save o tempo todo.",
+    gone: "O arquivo do save não está mais onde o jogo o tinha.",
+    notAllowed: (detail) => `O sistema não permitiu: ${detail}.`,
+    other: (detail) => `Não foi possível copiar o arquivo: ${detail}.`,
+  },
+
   errors,
 };
 

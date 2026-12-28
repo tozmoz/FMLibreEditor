@@ -31,8 +31,11 @@ tokio = { version = "1", features = ["rt-multi-thread"] }
 [target.'cfg(windows)'.dependencies]
 # One copy of the app at a time: starting a second brings the first one's window to the front (see `run` in src/lib.rs).
 tauri-plugin-single-instance = "2"
+# The time on the user's clock, for the names of the copies of saves (see src/save_copies.rs).
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_SystemInformation"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-# Where macOS runs the app from a read-only copy, where the app really is (see src/self_update.rs).
+# Where macOS runs the app from a read-only copy, where the app really is (see src/self_update.rs), and `libc` for the
+# time on the user's clock (see src/save_copies.rs) too.
 core-foundation = "0.10"
 libc = "0.2.191"

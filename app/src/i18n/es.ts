@@ -5689,5 +5689,32 @@ export const es: Strings = {
     reopen: "Volver a abrir el perfil cerrado",
   },
 
+  saveCopy: {
+    menu: "Copias de la partida…",
+    title: "Copias de la partida",
+    on: "Copiar el archivo de la partida antes del primer cambio",
+    note:
+      "Antes del primer cambio tras conectar, FMLibreEditor copia el archivo de la partida a una carpeta propia. " +
+      "La copia es la partida tal como el juego la guardó por última vez, no el juego tal como está ahora: para " +
+      "conservar lo jugado desde entonces, guarda antes en el juego.",
+    keep: "Copias que se conservan de cada carrera",
+    keepNote: "Al hacer una copia nueva, se borran las más antiguas que pasen de este número.",
+    openFolder: "Abrir carpeta",
+    goBack: "Para volver a una copia, ponla en la carpeta de partidas del juego y cárgala en él.",
+    copying: "Copiando el archivo de la partida antes del primer cambio…",
+    made: "Hay una copia de la partida, tal como el juego la guardó por última vez.",
+    none: "No se hizo ninguna copia de la partida",
+    goesOn: "Los cambios se hacen igualmente. Para tener algo a lo que volver, guarda con otro nombre en el juego.",
+    notKnown: "FMLibreEditor no sabe en qué archivo está esta partida.",
+    notSaved: "Esta partida aún no se ha guardado, así que no tiene archivo.",
+    cloud: "Esta partida está en la nube, no en un archivo de este ordenador.",
+    full: "El disco está lleno.",
+    locked: "Otro programa tiene bloqueado el archivo de la partida.",
+    busy: "El juego estuvo escribiendo el archivo de la partida todo el tiempo.",
+    gone: "El archivo de la partida ya no está donde lo tenía el juego.",
+    notAllowed: (detail) => `El sistema no lo permitió: ${detail}.`,
+    other: (detail) => `No se pudo copiar el archivo: ${detail}.`,
+  },
+
   errors,
 };

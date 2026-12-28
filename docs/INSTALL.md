@@ -44,6 +44,18 @@ earlier ones, only what is not undone, only what the game does not hold) narrow 
 to a person, a club or a field. **Export** there writes the changes the list shows to a CSV
 file in the same folder as the other exports.
 
+Before the first change after you connect, FMLibreEditor copies the save's file, so there is
+something to go back to; the change waits until that is done. The copy is the save **as the game
+last wrote it**, not the game as it stands: to keep what you played since, save in the game
+first. The newest three copies of each career are kept, each as large as the save. **Save
+copies…** in the settings (the gear) turns this off, changes the number and has **Open folder**.
+To go back to a copy, put it in the game's folder of saves
+(`Documents\Sports Interactive\Football Manager 27\games`, or
+`~/Library/Application Support/Sports Interactive/Football Manager 27/games` on macOS) and load
+it in FM. If the app freezes, boosts or speeds up anything in the save by itself, it makes the
+copy before that. A save in the cloud, or a new game you have not saved yet, has no file to copy:
+the app says so and lets you go on.
+
 **Export**, above the player, staff and club lists, writes what the list shows (with its
 search, filters and order) to a CSV or JSON file in `Documents\FMLibreEditor\Exports`
 (`Documents/FMLibreEditor/Exports` on macOS), named after the in-game date. Pick **CSV,
@@ -69,7 +81,8 @@ for the latest release; it sends nothing else.
 - **Windows, installed with the installer:** **Update** downloads the new installer, checks
   that it was signed with FMLibreEditor's key, and runs it: the app closes and opens again
   with the new version. (Versions up to 0.4.1 have no Update: download the next one by hand.)
-  To remove the app, go to Settings › Apps.
+  To remove the app, go to Settings › Apps. The copies of your saves are among the app's data:
+  if you have the uninstaller delete that too, move the ones you want to keep first.
 - **Windows, portable:** **Download** opens the release's page; put the new
   `FMLibreEditor.exe` in place of the old one.
 - **macOS:** **Update** downloads the new app, checks that it was signed with FMLibreEditor's
@@ -82,6 +95,8 @@ for the latest release; it sends nothing else.
 
 ## If something goes wrong
 
+- **It says no copy of the save was made:** the notice says why. Your changes go ahead; for
+  something to go back to, save under another name in the game first.
 - **It says FM27 is not running, or the player list was not found:** load a save and try
   again.
 - **Windows: it opened read-only:** open it again; if that does not help, right-click it and

@@ -5793,5 +5793,34 @@ export const fr: Strings = {
     reopen: "Rouvrir le profil fermé",
   },
 
+  saveCopy: {
+    menu: "Copies de la partie…",
+    title: "Copies de la partie",
+    on: "Copier le fichier de la partie avant la première modification",
+    note:
+      "Avant la première modification après la connexion, FMLibreEditor copie le fichier de la partie dans un " +
+      "dossier à lui. La copie est la partie telle que le jeu l'a enregistrée pour la dernière fois, pas le jeu " +
+      "tel qu'il est maintenant\u00a0: pour garder ce que vous avez joué depuis, enregistrez d'abord dans le jeu.",
+    keep: "Copies gardées pour chaque carrière",
+    keepNote: "Dès qu'une nouvelle copie est faite, les plus anciennes au-delà de ce nombre sont supprimées.",
+    openFolder: "Ouvrir le dossier",
+    goBack: "Pour revenir à une copie, placez-la dans le dossier des parties du jeu et chargez-la dans le jeu.",
+    copying: "Copie du fichier de la partie avant la première modification…",
+    made: "Il existe une copie de la partie, telle que le jeu l'a enregistrée pour la dernière fois.",
+    none: "Aucune copie de la partie n'a été faite",
+    goesOn:
+      "Vos modifications sont faites quand même. Pour pouvoir revenir en arrière, enregistrez sous un autre nom " +
+      "dans le jeu.",
+    notKnown: "FMLibreEditor ne sait pas dans quel fichier est cette partie.",
+    notSaved: "Cette partie n'a pas encore été enregistrée\u00a0: elle n'a pas de fichier.",
+    cloud: "Cette partie est dans le cloud, pas dans un fichier de cet ordinateur.",
+    full: "Le disque est plein.",
+    locked: "Un autre programme verrouille le fichier de la partie.",
+    busy: "Le jeu écrivait dans le fichier de la partie pendant tout ce temps.",
+    gone: "Le fichier de la partie n'est plus là où le jeu l'avait.",
+    notAllowed: (detail) => `Le système ne l'a pas permis\u00a0: ${detail}.`,
+    other: (detail) => `La copie du fichier a échoué\u00a0: ${detail}.`,
+  },
+
   errors,
 };

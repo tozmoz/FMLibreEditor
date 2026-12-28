@@ -32,6 +32,8 @@ pub enum Error {
     Write { addr: u64, len: usize, code: u32 },
     /// The process was opened for reading only.
     ReadOnly,
+    /// Writes to the process are held back for now (see [`crate::Process::hold_writes`]).
+    Held,
     /// The range is not data the editor may change: it must lie in one region of
     /// committed, private, writable, non-executable memory (the heap), never in a module.
     NotWritable { addr: u64, len: usize },
@@ -97,6 +99,7 @@ impl fmt::Display for Error {
                 write!(f, "writing {len:#x} bytes at {addr:#x} failed: {}", describe(*code))
             }
             Error::ReadOnly => write!(f, "the game was opened for reading only"),
+            Error::Held => write!(f, "writes to the game are held back until the save's file is copied; try again"),
             Error::NotWritable { addr, len } => {
                 write!(f, "refusing to write {len:#x} bytes at {addr:#x}: not in the game's writable heap memory")
             }
