@@ -1529,6 +1529,8 @@ export const ko: Strings = {
       reputationTitle: "게임에 저장된 값으로 0~10,000",
       minReputation: "최저 명성",
       maxReputation: "최고 명성",
+      noManager: "감독 없음",
+      noManagerTitle: "이 세이브에서 스태프는 있지만 1군 감독이 없는 구단",
     },
   },
   /** The Clubs tab's national teams: each nation's men's and women's team, its senior team's squad and reputation. */
@@ -5489,6 +5491,33 @@ export const ko: Strings = {
     applying: "변경하는 중…",
     done: (count) => `스태프 변경 ${format(count)}건 완료`,
     undoTitle: "이 스태프 변경을 되돌립니다",
+  },
+
+  managers: {
+    button: "감독 찾기",
+    buttonTitle: "이 구단마다 소속 구단이 없는 감독을 추천합니다",
+    title: "감독이 없는 구단의 감독",
+    most: (shown, total) => `구단 ${format(total)}곳 중 평판이 가장 높은 ${format(shown)}곳`,
+    reputation: "감독 평판",
+    invalid: "0에서 10,000 사이의 정수를 입력하세요.",
+    finding: "감독을 찾는 중…",
+    columns: { club: "구단", manager: "추천 감독" },
+    pick: (name, club) => `${club}: ${name}`,
+    pickAll: "모든 구단",
+    nobody: "이 범위에 남은 사람이 없음",
+    none: "이제 이 구단 모두에 감독이 있습니다.",
+    sameNation: "구단과 같은 국가 출신",
+    knows: (level) => `해당 국가 축구 지식: 100 중 ${format(level)}`,
+    again: "다시 시작",
+    againTitle: "넘어간 사람도 다시 추천합니다",
+    hint:
+      "게임이 아니라 에디터가 짝지은 결과입니다. 평판이 가장 가까운 사람을 고르며, 구단과 같은 국가 출신이거나 그 국가의 축구를 아는 사람을 우선합니다. 은퇴할 예정인 사람은 제외합니다. 바로 " +
+      "계약하며 다음 시즌 말까지입니다.",
+    unknown: "게임도 빈자리를 스스로 채웁니다. 같은 날 게임이 채우려던 자리를 어떻게 처리하는지는 알려지지 않았습니다.",
+    wages: (wages) => `모두 ${wages}`,
+    sign: (count) => `감독 ${format(count)}명과 계약`,
+    signing: "계약하는 중…",
+    done: (count) => (count === 0 ? "계약한 감독이 없습니다" : `구단 ${format(count)}곳에 새 감독이 부임했습니다`),
   },
 
   profileTabs: {

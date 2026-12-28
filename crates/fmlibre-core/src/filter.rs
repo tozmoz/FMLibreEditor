@@ -629,15 +629,27 @@ pub struct ClubFilter {
     /// Bounds on the reputation, 0–10000 as stored.
     pub min_reputation: Option<u16>,
     pub max_reputation: Option<u16>,
+    /// Only the clubs without a manager, which [`ClubFilter::prepare`] names.
+    pub no_manager: bool,
+    /// Those clubs' UIDs, in order: none until they are filled in, so that the filter never widens to every club.
+    #[serde(skip)]
+    vacant: Vec<u32>,
 }
 
 impl ClubFilter {
+    /// Gives the filter the clubs without a manager (see `Session::clubs_without_manager`), by their UIDs in order,
+    /// where it asks for them.
+    pub fn prepare(&mut self, vacant: &[u32]) {
+        self.vacant = if self.no_manager { vacant.to_vec() } else { Vec::new() };
+    }
+
     pub fn matches(&self, c: &ClubSummary) -> bool {
         self.women.is_none_or(|women| c.women == women)
             && contains(c.nation.as_deref(), self.nation.as_deref())
             && self.league_uid.is_none_or(|uid| c.league_uid == Some(uid))
             && self.min_reputation.is_none_or(|min| c.reputation.is_some_and(|rep| rep >= min))
             && self.max_reputation.is_none_or(|max| c.reputation.is_some_and(|rep| rep <= max))
+            && (!self.no_manager || self.vacant.binary_search(&c.uid).is_ok())
     }
 }
 
@@ -724,6 +736,23 @@ mod tests {
         let both = ClubFilter { nation: Some("wal".into()), max_reputation: Some(5000), ..Default::default() };
         assert!(by(both).is_empty());
         assert_eq!(by(ClubFilter { women: Some(false), ..Default::default() }).len(), 3);
+    }
+
+    #[test]
+    fn clubs_without_a_manager_are_those_the_filter_is_given() {
+        let parma = ClubSummary { uid: 7, ..club("Parma", Some("Italia"), Some(1), Some(6500)) };
+        let monza = ClubSummary { uid: 9, ..club("Monza", Some("Italia"), Some(1), Some(6000)) };
+        let mut filter: ClubFilter = serde_json::from_str(r#"{"noManager":true}"#).unwrap();
+        // Not looked for yet: no club, rather than every club.
+        assert!(!filter.matches(&parma) && !filter.matches(&monza));
+        filter.prepare(&[3, 7]);
+        assert!(filter.matches(&parma) && !filter.matches(&monza));
+        // The other filters still hold.
+        assert!(!ClubFilter { min_reputation: Some(7000), ..filter }.matches(&parma));
+        // A filter that does not ask for them is no other for being given them.
+        let mut every = ClubFilter::default();
+        every.prepare(&[7]);
+        assert!(every.matches(&monza) && every.vacant.is_empty());
     }
 
     #[test]

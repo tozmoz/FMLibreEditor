@@ -4,6 +4,7 @@ import { call } from "./api";
 import { converts, toPounds, toShown } from "./currency";
 import { isWageField, scalesWages, wageToPounds, wageToShown } from "./wagePeriod";
 import type {
+  Appointment,
   ApplyReport,
   ArrangedPreview,
   LoanPreview,
@@ -46,6 +47,9 @@ import type {
   BackroomPlan,
   BackroomRequest,
   BackroomStart,
+  ClubFilter,
+  ManagersPlan,
+  ManagersRequest,
   MatchDay,
   NextMatch,
   RecipeInfo,
@@ -182,6 +186,14 @@ export const planBackroom = (club: number, request: BackroomRequest) =>
 /** Makes the changes to the staff of the club `club`, as one batch, undone with `undoBatch`. */
 export const buildBackroom = (club: number, changes: BackroomChange[]) =>
   call<MassReport>("build_backroom", { club, changes });
+
+/** A manager without a club for each club without one that the Clubs list's search and filter select. Only reads. */
+export const planManagers = (query: string, filter: ClubFilter, request: ManagersRequest) =>
+  call<ManagersPlan>("plan_managers", { query, filter, request });
+
+/** Signs managers for clubs without one, as one batch, undone with `undoBatch`; `failed` has the clubs left without. */
+export const appointManagers = (signings: (Appointment & { wage: number })[]) =>
+  call<MassReport>("appoint_managers", { signings });
 
 /** Has the player `uid` retire from international football, or play for his country again. */
 export const setInternationalRetirement = (uid: number, retired: boolean) =>

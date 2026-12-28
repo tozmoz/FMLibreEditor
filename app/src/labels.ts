@@ -200,6 +200,7 @@ export const staffStyleText = strings.staffStyle;
 
 /** Best staff, from a club's Staff tab (see `BackroomDialog`). */
 export const backroomText = strings.backroom;
+export const managersText = strings.managers;
 
 /** The club profile: what the player and staff panels do not have. */
 export const clubProfileText = strings.clubProfile;

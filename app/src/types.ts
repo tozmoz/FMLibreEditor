@@ -1508,6 +1508,8 @@ export interface ClubFilter {
   /** Bounds on the reputation, 0–10000. */
   minReputation?: number;
   maxReputation?: number;
+  /** Only the clubs the game keeps staff for whose first team has no manager. */
+  noManager?: boolean;
 }
 
 /** An attribute as stored (`raw`, 0–100) and as FM shows it (`value`, 1–20). */
@@ -2568,6 +2570,46 @@ export interface BackroomChange {
   leaves: number | null;
   joins: number | null;
   wage: number | null;
+}
+
+/** A manager at a club, by their UIDs. */
+export interface Appointment {
+  club: number;
+  manager: number;
+}
+
+/** Which managers `plan_managers` is to propose: the bounds on their reputation, who stays, and who not for a club. */
+export interface ManagersRequest {
+  minReputation?: number;
+  maxReputation?: number;
+  keep: Appointment[];
+  without: Appointment[];
+}
+
+/** A club without a manager, who is proposed for it (null when nobody is left), and why he cannot sign there. */
+export interface ManagerRow {
+  club: ClubSummary;
+  manager: {
+    uid: number;
+    name: string;
+    age: number | null;
+    nation: string | null;
+    nationUid: number | null;
+    /** 0 to 10,000, as the club's. */
+    reputation: number;
+    sameNation: boolean;
+    /** How well he knows the football of the club's nation, up to 100; 0 when he is from there. */
+    knows: number;
+    /** Pounds per week. */
+    wage: number;
+  } | null;
+  error?: Failure;
+}
+
+/** From `plan_managers`: the best known of the `total` clubs without a manager that the list selects. */
+export interface ManagersPlan {
+  total: number;
+  rows: ManagerRow[];
 }
 
 /** From `apply_mass_edit`. */

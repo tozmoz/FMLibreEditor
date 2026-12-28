@@ -1,3 +1,4 @@
+mod appointing;
 mod backroom;
 mod boost;
 mod bridge;
@@ -149,6 +150,9 @@ struct Connection {
     /// The squad rules of every competition the game is playing, read the first time the Competitions tab shows them
     /// (see `competition_rules`), and kept up to date as the editor changes them.
     rules: Option<Vec<CompetitionRules>>,
+    /// The clubs without a manager, read when a filter first asks for them (see `prepare_club_filter`), with the
+    /// connection's writes then.
+    vacant: Option<(u64, Vec<u32>)>,
     /// The players whose boost the hold put back since the window last asked (see `boosts_over`), by name.
     boosts_over: Vec<String>,
     /// The game's matches, read the first time a team's match day is asked for on a day of the game (see `match_day`),
@@ -1169,6 +1173,7 @@ impl Connection {
             prizes: None,
             substitutes: None,
             rules: None,
+            vacant: None,
             boosts_over: Vec::new(),
             fixtures: None,
             writes: 0,
@@ -2645,6 +2650,20 @@ impl Connection {
         if needs.medical {
             self.read_medical();
         }
+    }
+
+    /// Resolves `filter` before it matches any club: gives it the clubs without a manager where it asks for them. They
+    /// are read once, and again after a change or an undo, as either can fill a place or empty one.
+    fn prepare_club_filter(&mut self, filter: &mut ClubFilter) {
+        if !filter.no_manager {
+            return;
+        }
+        let vacant = match self.vacant.take().filter(|&(writes, _)| writes == self.writes) {
+            Some((_, vacant)) => vacant,
+            None => self.session.clubs_without_manager(&self.clubs, self.staff.iter()),
+        };
+        filter.prepare(&vacant);
+        self.vacant = Some((self.writes, vacant));
     }
 
     /// Keeps `kept`, the order the last search of the list behind `command` put its rows in, for its next pages (see
@@ -5754,6 +5773,7 @@ async fn search_clubs(
         if let Some(woman) = kind_of_staff.and_then(|uid| connection.staff.get(uid)).and_then(|member| member.woman) {
             filter.women = Some(woman);
         }
+        connection.prepare_club_filter(&mut filter);
         let ask = PageAsk::new(offset, limit, &query, &filter, (connection.writes, connection.clubs.changes()));
         let mut kept = connection.orders.remove("search_clubs");
         let found = page(&mut kept, ask, &connection.clubs, &query, |c| filter.matches(c), |_| {});
@@ -5780,12 +5800,14 @@ fn club_colours(state: State<'_, AppState>) -> Result<Vec<u32>, Failure> {
 
 /// The leagues the clubs `filter` selects play in this season, for the club list's league filter: grouped by their
 /// nation, a nation's best known first. The filter's own league is left out of it, so that every league its other
-/// filters allow is offered. Only reads what the club list holds.
+/// filters allow is offered. Only reads memory.
 #[tauri::command(async)]
 fn club_leagues(state: State<'_, AppState>, filter: Option<ClubFilter>) -> Result<Vec<fmlibre_core::League>, Failure> {
-    let guard = state.lock()?;
-    let connection = guard.as_ref().ok_or_else(not_connected)?;
-    let filter = ClubFilter { league_uid: None, ..filter.unwrap_or_default() };
+    let mut guard = state.lock()?;
+    let connection = guard.as_mut().ok_or_else(not_connected)?;
+    let mut filter = filter.unwrap_or_default();
+    filter.league_uid = None;
+    connection.prepare_club_filter(&mut filter);
     Ok(fmlibre_core::leagues(connection.clubs.search("").into_iter().filter(|club| filter.matches(club))))
 }
 
@@ -6273,7 +6295,8 @@ async fn export_clubs(
     format: ExportFormat,
 ) -> Result<ExportReport, Failure> {
     export_list(app, "clubs", format, move |connection, header, out| {
-        let filter = filter.unwrap_or_default();
+        let mut filter = filter.unwrap_or_default();
+        connection.prepare_club_filter(&mut filter);
         let mut hits = connection.clubs.search(&query);
         hits.retain(|club| filter.matches(club));
         connection.session.export_clubs(&hits, format, header, out)
@@ -8934,6 +8957,8 @@ pub fn run() {
             backroom::backroom,
             backroom::plan_backroom,
             backroom::build_backroom,
+            appointing::plan_managers,
+            appointing::appoint_managers,
             club_records::club_records,
             club_records::change_club_record,
             national_status,
@@ -9110,6 +9135,7 @@ mod tests {
     fn no_command_runs_on_the_windows_thread() {
         let sources = [
             include_str!("lib.rs"),
+            include_str!("appointing.rs"),
             include_str!("bridge.rs"),
             include_str!("planner.rs"),
             include_str!("self_update.rs"),

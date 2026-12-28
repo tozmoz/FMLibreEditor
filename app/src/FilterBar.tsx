@@ -554,10 +554,10 @@ export function ContractEndInput({ value, onChange }: InputProps<string>) {
   );
 }
 
-/** A yes-or-no: the box and its words. */
-export function CheckInput({ label, value, onChange }: InputProps<boolean> & { label: string }) {
+/** A yes-or-no: the box and its words, with `title` for its hover text. */
+export function CheckInput({ label, title, value, onChange }: InputProps<boolean> & { label: string; title?: string }) {
   return (
-    <label className="filter-field">
+    <label className="filter-field" data-tip={title}>
       <input
         type="checkbox"
         aria-label={label}

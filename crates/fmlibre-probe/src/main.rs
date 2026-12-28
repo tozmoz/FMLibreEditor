@@ -312,6 +312,9 @@ enum Command {
         #[arg(long, requires = "places")]
         only: bool,
     },
+    /// The clubs without a manager, as the Clubs list's filter finds them, the best known first, and how long that
+    /// took. Only reads memory
+    ClubsWithoutManager,
     /// Where clubs keep their staff, job by job: how many of each job the club's medical, coaching and scouting lists
     /// hold, and at which offsets the club or one of its teams points at a member of staff itself. Only reads memory
     StaffPlaces {
@@ -1839,6 +1842,7 @@ fn run(cli: Cli) -> Result<()> {
         Command::BestStaff { club, wages, employed, places, only } => {
             best_staff(&connect(process, ArraySource::ProfileFirst)?, club, wages, employed, places, only)
         }
+        Command::ClubsWithoutManager => clubs_without_manager(&connect(process, ArraySource::ProfileFirst)?),
         Command::StaffPlaces { club_offset: Some(offset), .. } => {
             club_slot(&connect(process, ArraySource::ProfileFirst)?, offset)
         }
@@ -5436,6 +5440,27 @@ fn team_slot(session: &Session, offset: u64, only: Option<u8>) -> Result<()> {
     for (reputation, club) in played.iter().take(40) {
         println!("  {reputation:>5}  {} {}", club.name, club.uid);
     }
+    Ok(())
+}
+
+fn clubs_without_manager(session: &Session) -> Result<()> {
+    let clubs = ClubIndex::new(session.clubs()?);
+    let staff = session.staff()?;
+    let started = std::time::Instant::now();
+    let vacant = session.clubs_without_manager(&clubs, &staff);
+    let took = started.elapsed();
+    let mut found: Vec<_> = vacant.iter().filter_map(|&uid| clubs.get(uid)).collect();
+    found.sort_by_key(|club| std::cmp::Reverse(club.reputation));
+    for club in &found {
+        let reputation = club.reputation.map_or_else(|| "-".to_owned(), |reputation| reputation.to_string());
+        println!(
+            "{:>10}  {reputation:>5}  {} ({})",
+            club.uid,
+            club.name,
+            club.league.as_deref().unwrap_or("no league")
+        );
+    }
+    println!("{} of {} clubs have no manager, found in {took:.1?}", found.len(), clubs.len());
     Ok(())
 }
 

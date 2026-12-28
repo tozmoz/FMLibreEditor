@@ -1,10 +1,11 @@
 // The filter bar of the club list: which clubs (men's or women's), the nation they are from, the league their first
-// team plays in this season and their reputation. Mass edit and Export take the clubs it shows, as they do in the player
-// list. The league select offers the leagues the other filters leave, grouped by their nation (see `club_leagues`).
+// team plays in this season, their reputation and whether they are without a manager. Mass edit and Export take the
+// clubs it shows, as they do in the player list. The league select offers the leagues the other filters leave, grouped
+// by their nation (see `club_leagues`).
 
 import { useEffect, useId, useRef, useState } from "react";
 import { call } from "./api";
-import { FilterBar, isNumberText, TextInput, textOr, whole } from "./FilterBar";
+import { CheckInput, FilterBar, isNumberText, TextInput, textOr, whole } from "./FilterBar";
 import { formatNumber } from "./format";
 import { clubListText, playerListText } from "./labels";
 import type { ClubFilter, League } from "./types";
@@ -28,6 +29,7 @@ export interface ClubFilterFields {
   league: string;
   minReputation: string;
   maxReputation: string;
+  noManager: boolean;
 }
 
 export const NO_CLUB_FILTERS: ClubFilterFields = {
@@ -36,6 +38,7 @@ export const NO_CLUB_FILTERS: ClubFilterFields = {
   league: "",
   minReputation: "",
   maxReputation: "",
+  noManager: false,
 };
 
 /** The filter the inputs ask for, or `undefined` while none is in effect. */
@@ -46,6 +49,7 @@ export function toClubFilter(fields: ClubFilterFields): ClubFilter | undefined {
     leagueUid: fields.league === "" ? undefined : Number(fields.league),
     minReputation: whole(fields.minReputation, REPUTATION_RANGE),
     maxReputation: whole(fields.maxReputation, REPUTATION_RANGE),
+    noManager: fields.noManager || undefined,
   };
   return countClubFilters(filter) > 0 ? filter : undefined;
 }
@@ -55,9 +59,9 @@ export function countClubFilters(filter: ClubFilter | undefined): number {
   if (!filter) {
     return 0;
   }
-  return [filter.women, filter.nation, filter.leagueUid, filter.minReputation ?? filter.maxReputation].filter(
-    (value) => value !== undefined,
-  ).length;
+  const { women, nation, leagueUid, minReputation, maxReputation, noManager } = filter;
+  return [women, nation, leagueUid, minReputation ?? maxReputation, noManager].filter((value) => value !== undefined)
+    .length;
 }
 
 /**
@@ -73,6 +77,7 @@ export function readClubFields(value: unknown): ClubFilterFields {
     league: textOr(given.league, none.league, (league) => /^\d*$/.test(league)),
     minReputation: textOr(given.minReputation, none.minReputation, isNumberText),
     maxReputation: textOr(given.maxReputation, none.maxReputation, isNumberText),
+    noManager: given.noManager === true,
   };
 }
 
@@ -202,6 +207,12 @@ export function ClubFilterBar({ fields, onChange, active, version }: ClubFilterB
           onChange={(e) => set("maxReputation", e.currentTarget.value)}
         />
       </div>
+      <CheckInput
+        label={text.noManager}
+        title={text.noManagerTitle}
+        value={fields.noManager}
+        onChange={(noManager) => set("noManager", noManager)}
+      />
     </FilterBar>
   );
 }

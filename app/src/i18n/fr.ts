@@ -1632,6 +1632,8 @@ export const fr: Strings = {
       reputationTitle: "De 0 à 10 000, comme le jeu la conserve",
       minReputation: "Réputation minimale",
       maxReputation: "Réputation maximale",
+      noManager: "Sans entraîneur",
+      noManagerTitle: "Les clubs qui ont un staff dans cette partie, mais pas d'entraîneur pour l'équipe première",
     },
   },
   /** The Clubs tab's national teams: each nation's men's and women's team, its senior team's squad and reputation. */
@@ -5745,6 +5747,41 @@ export const fr: Strings = {
     applying: "Changements en cours…",
     done: (count) => `${counted(count, "changement", "changements")} dans le staff`,
     undoTitle: "Annuler ces changements dans le staff",
+  },
+
+  managers: {
+    button: "Trouver des entraîneurs",
+    buttonTitle: "Proposer un entraîneur sans club pour chacun de ces clubs",
+    title: "Des entraîneurs pour les clubs qui n'en ont pas",
+    most: (shown, total) => `Les ${format(shown)} plus connus de ${format(total)} clubs`,
+    reputation: "Réputation des entraîneurs",
+    invalid: "Saisissez des nombres entiers de 0 à 10 000.",
+    finding: "Recherche d'entraîneurs…",
+    columns: { club: "Club", manager: "Entraîneur proposé" },
+    pick: (name, club) => `${name} à ${club}`,
+    pickAll: "Tous les clubs",
+    nobody: "Plus personne dans cet intervalle",
+    none: "Tous ces clubs ont maintenant un entraîneur.",
+    sameNation: "du pays du club",
+    knows: (level) => `connaît le football du pays : ${format(level)} sur 100`,
+    again: "Recommencer",
+    againTitle: "Proposer aussi de nouveau les personnes écartées",
+    hint:
+      "Le choix est celui de l'éditeur, pas du jeu : la réputation la plus proche, avec une préférence pour les " +
+      "personnes du pays du club ou qui connaissent son football. Celles qui vont prendre leur retraite sont " +
+      "exclues. La signature est immédiate, jusqu'à la fin de la saison prochaine.",
+    unknown:
+      "Le jeu pourvoit aussi lui-même les postes vacants. On ne sait pas ce qu'il fait d'un poste qu'il allait " +
+      "pourvoir le jour même.",
+    wages: (wages) => `${wages} au total`,
+    sign: (count) => (count === 1 ? "Engager 1 entraîneur" : `Engager ${format(count)} entraîneurs`),
+    signing: "Signature en cours…",
+    done: (count) =>
+      count === 0
+        ? "Aucun entraîneur n'a été engagé"
+        : count === 1
+          ? "1 club a un nouvel entraîneur"
+          : `${format(count)} clubs ont un nouvel entraîneur`,
   },
 
   profileTabs: {

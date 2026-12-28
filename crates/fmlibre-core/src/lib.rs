@@ -5,6 +5,7 @@
 
 mod addressables;
 mod affiliates;
+mod appointments;
 mod arranged;
 mod backroom;
 mod best_eleven;
@@ -92,6 +93,7 @@ mod transfer_plan;
 mod tree;
 mod typical;
 mod unity;
+mod vacancies;
 mod vision;
 mod watch;
 mod windows;
@@ -100,6 +102,7 @@ mod work_permit;
 mod youth_intake;
 
 pub use affiliates::{AFFILIATIONS, Affiliation, AffiliationTerms, BENEFITS, MOST_PAID};
+pub use appointments::{Appointment, ManagersRequest, ProposedManager, ProposedPlace};
 pub use arranged::{Arranged, ArrangedPlan, LoanDeal, TransferDeal, season_loan_end};
 pub use backroom::{BACKROOM_JOBS, BackroomPick, BackroomPlace, BackroomPlan, BackroomRequest, usual_places};
 pub use best_eleven::{

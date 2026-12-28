@@ -12,9 +12,14 @@ The game shows a change once you press **Continue** in FM.
   position, age, current and potential ability ranges, value, wage, height, nationality (and
   secondary), homegrown nation and club, club (**Hide my club** leaves your own
   players out), strong foot, injuries, bans, traits (preferred moves), contract, transfer and loan
-  listing and attributes; clubs by nation, league and reputation. The player list's **Newgens**
+  listing and attributes; clubs by nation, league and reputation, and those **without a manager**
+  (below). The player list's **Newgens**
   filter keeps to the players the game made itself, e.g. to mass edit their potential, or leaves
   them out.
+- The clubs **Without a manager** are those the save keeps staff for whose first team has none.
+  Clubs of leagues the save does not play have no staff in the game at all, so they are left out;
+  so is a club whose manager the app cannot read, and yours. A B team the game keeps as a club of
+  its own counts when it has staff of its own. Mass edit and export follow the filter.
 - Save the filters and the sort under a name of your own. The player list also has a ready-made
   **Wonderkids** filter: 21 or younger with a potential ability of 150 or more, the highest
   potential first. Change its age or potential in the filters, and save that as your own.
@@ -217,6 +222,12 @@ it connects again and puts it back. A value you write yourself during the boost 
 - **Best staff**, in a club's Staff tab: the best coaches, physios, scouts and others for a wage
   limit, from those without a club or from other clubs too. It says who would come and go, place by
   place; tick the changes you want, ask for somebody else, or choose how many of each you need.
+- **Find managers**, in the club list while its **Without a manager** filter is on: a manager
+  without a club for each club shown (the 200 best known), as well known as you choose. The matching
+  is the app's own, not the game's: the nearest in reputation, sooner someone from the club's nation
+  or who knows its football, nobody twice and no one about to retire. Untick clubs or ask for
+  somebody else, then sign them all; one Undo takes them back. If a signing fails, the others go on
+  and the dialog says which clubs got their manager.
 - Arrange a transfer for the game to make, on its next day or a later one (Windows, and Macs with
   Apple silicon): the game moves the player, pays the fee, and keeps the move in his career
   history, with this season's matches at his old club, as it does for its own transfers.

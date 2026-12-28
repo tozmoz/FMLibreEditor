@@ -234,6 +234,31 @@ Madrid's staff leaves theirs where they are. Two days played, a save under anoth
 nothing wrong, the 63 were still at Barcelona in the same jobs, the game had let none of Barcelona's staff go, and both
 clubs kept their managers.
 
+## Clubs without a manager
+
+**Which clubs.** An empty place alone says little: most senior teams have one, of leagues the save does not play, where
+the game keeps no staff at all. `Session::clubs_without_manager` (the Clubs list's filter; the probe's
+`clubs-without-manager`) takes the clubs whose place reads as empty and which have someone in a job the editor gives,
+under a contract with an end; the board does not count, and a club the human manager runs is left out, as is one whose
+place cannot be read. Such a club also has the contract a signing is modelled on. A B team that is a club of its own
+counts when it has staff of its own.
+
+**Who is proposed** (`Session::propose_managers`, `appointments.rs`) is the editor's choice, not the game's: staff with
+no club who would like to manage (or have not said what they would like), but for those the game plans to retire, or from
+68 on where that plan cannot be read. The nearest in reputation goes first, the club's and the person's compared as they
+are, both from 0 to 10,000. That the two scales mean the same is an assumption. Someone from the club's nation counts as
+1,000 nearer, and one who knows its football as up to 500 nearer. The languages people speak are not looked at, as the
+editor does not read which one a nation speaks. The signings are those of one member of staff with no club, one after
+another in one batch (`appoint_managers`), each worked out from the game as the one before left it.
+
+**Not known**, as none of this has been tried in the game yet:
+
+- What the game does when it was about to appoint someone at the same club: it fills places by itself (Chelsea's about a
+  month after the editor emptied it), and whether talks already under way end when the place is taken is not known.
+- Whether an appointment made on the same day, before **Continue**, is replaced, or leaves the club with two managers.
+- Whether a club's job advert, if it has one, stays up. Those read were not tied to the empty places.
+- How a club takes a manager much better or less known than itself, and whether the board soon lets him go.
+
 ## In the game
 
 The game shows doctors only in a club's Staff screen: their profiles do not open and the search does not find them,

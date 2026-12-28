@@ -4970,7 +4970,7 @@ button.destroy[aria-disabled="true"]:hover {
 }
 
 /* Export comes first in the player list's toolbar; Mass edit stays beside it, and Clear history in the Changes view. */
-.toolbar .export-toggle + .mass-edit-toggle,
+.toolbar .export-toggle ~ .mass-edit-toggle,
 .toolbar .export-toggle + .clear-history {
   margin-left: 0;
 }
@@ -6118,6 +6118,20 @@ button.destroy[aria-disabled="true"]:hover {
 .backroom-figures .value {
   font-size: 14px;
   font-weight: 700;
+}
+
+/* Managers for clubs without one (see ManagersDialog.tsx): the range their reputation is to be in, over the table. */
+.managers-range {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.managers-range .filter-field {
+  width: 220px;
 }
 
 /* Squad registration (see RegistrationDialog.tsx): the lists as the squad tab's teams are, the figures of the one on show,

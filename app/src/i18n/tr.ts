@@ -1520,6 +1520,8 @@ export const tr: Strings = {
       reputationTitle: "Oyunun tuttuğu gibi 0 ile 10.000 arası",
       minReputation: "En düşük itibar",
       maxReputation: "En yüksek itibar",
+      noManager: "Teknik direktörü olmayan",
+      noManagerTitle: "Bu kayıtta personeli olan ama A takımının teknik direktörü olmayan kulüpler",
     },
   },
   /** The Clubs tab's national teams: each nation's men's and women's team, its senior team's squad and reputation. */
@@ -5536,6 +5538,34 @@ export const tr: Strings = {
     applying: "Değişiklikler yapılıyor…",
     done: (count) => `Personelde ${format(count)} değişiklik yapıldı`,
     undoTitle: "Personeldeki bu değişiklikleri geri al",
+  },
+
+  managers: {
+    button: "Teknik direktör bul",
+    buttonTitle: "Bu kulüplerin her birine kulüpsüz bir teknik direktör öner",
+    title: "Teknik direktörü olmayan kulüplere teknik direktör",
+    most: (shown, total) => `${format(total)} kulüpten en tanınmış ${format(shown)} tanesi`,
+    reputation: "Teknik direktörlerin itibarı",
+    invalid: "0 ile 10.000 arasında tam sayılar gir.",
+    finding: "Teknik direktörler aranıyor…",
+    columns: { club: "Kulüp", manager: "Önerilen teknik direktör" },
+    pick: (name, club) => `${club}: ${name}`,
+    pickAll: "Tüm kulüpler",
+    nobody: "Bu aralıkta kimse kalmadı",
+    none: "Artık bu kulüplerin hepsinin teknik direktörü var.",
+    sameNation: "kulübün ülkesinden",
+    knows: (level) => `ülkenin futbolunu biliyor: ${format(level)}/100`,
+    again: "Baştan başla",
+    againTitle: "Geçilenleri de yeniden öner",
+    hint:
+      "Eşleştirmeyi oyun değil, editör yapar: en yakın itibar, kulübün ülkesinden olanlar ya da oranın futbolunu " +
+      "bilenler öncelikli. Emekli olacaklar dışarıda bırakılır. Hemen, gelecek sezonun sonuna kadar imzalarlar.",
+    unknown: "Oyun da boş yerleri kendisi doldurur. Aynı gün doldurmak üzere olduğu bir yere ne yaptığı bilinmiyor.",
+    wages: (wages) => `Toplam ${wages}`,
+    sign: (count) => `${format(count)} teknik direktörle imzala`,
+    signing: "İmzalanıyor…",
+    done: (count) =>
+      count === 0 ? "Hiçbir teknik direktörle imzalanmadı" : `${format(count)} kulübün yeni teknik direktörü var`,
   },
 
   profileTabs: {

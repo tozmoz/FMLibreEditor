@@ -1587,6 +1587,8 @@ export const it: Strings = {
       reputationTitle: "Da 0 a 10.000, come la conserva il gioco",
       minReputation: "Reputazione minima",
       maxReputation: "Reputazione massima",
+      noManager: "Senza allenatore",
+      noManagerTitle: "Le società che in questo salvataggio hanno uno staff, ma nessun allenatore in prima squadra",
     },
   },
   /** The Clubs tab's national teams: each nation's men's and women's team, its senior team's squad and reputation. */
@@ -5660,6 +5662,41 @@ export const it: Strings = {
     applying: "Cambi in corso…",
     done: (count) => (count === 1 ? "1 cambio nello staff" : `${format(count)} cambi nello staff`),
     undoTitle: "Annulla questi cambi nello staff",
+  },
+
+  managers: {
+    button: "Trova allenatori",
+    buttonTitle: "Proponi un allenatore senza club per ognuna di queste società",
+    title: "Allenatori per le società che non ne hanno",
+    most: (shown, total) => `Le ${format(shown)} più note di ${format(total)} società`,
+    reputation: "Reputazione degli allenatori",
+    invalid: "Inserisci numeri interi da 0 a 10.000.",
+    finding: "Ricerca degli allenatori…",
+    columns: { club: "Società", manager: "Allenatore proposto" },
+    pick: (name, club) => `${name} a ${club}`,
+    pickAll: "Tutte le società",
+    nobody: "Nessuno rimasto in questo intervallo",
+    none: "Tutte queste società ora hanno un allenatore.",
+    sameNation: "della nazione della società",
+    knows: (level) => `conosce il calcio della nazione: ${format(level)} su 100`,
+    again: "Ricomincia",
+    againTitle: "Proponi di nuovo anche chi è stato scartato",
+    hint:
+      "L'abbinamento è dell'editor, non del gioco: la reputazione più vicina, preferendo chi è della nazione della " +
+      "società o ne conosce il calcio. Chi sta per ritirarsi è escluso. La firma è immediata, fino alla fine della " +
+      "prossima stagione.",
+    unknown:
+      "Anche il gioco occupa da solo i posti vuoti. Non si sa cosa faccia con un posto che stava per occupare lo " +
+      "stesso giorno.",
+    wages: (wages) => `${wages} in tutto`,
+    sign: (count) => (count === 1 ? "Ingaggia 1 allenatore" : `Ingaggia ${format(count)} allenatori`),
+    signing: "Ingaggio in corso…",
+    done: (count) =>
+      count === 0
+        ? "Nessun allenatore ingaggiato"
+        : count === 1
+          ? "1 società ha un nuovo allenatore"
+          : `${format(count)} società hanno un nuovo allenatore`,
   },
 
   profileTabs: {

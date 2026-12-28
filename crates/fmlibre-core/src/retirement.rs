@@ -212,12 +212,15 @@ impl Session {
 
     /// Which of the staff `members` the game plans to retire, by their ids; none where the editor cannot tell.
     pub(crate) fn retiring_staff(&self, members: &[&StaffSummary]) -> Vec<u32> {
-        let Ok(Some(planned)) = self.planned() else {
-            return Vec::new();
-        };
+        self.planned_to_retire(members).unwrap_or_default()
+    }
+
+    /// Which of the staff `members` the game plans to retire, by their ids; `None` where the editor cannot tell.
+    pub(crate) fn planned_to_retire(&self, members: &[&StaffSummary]) -> Option<Vec<u32>> {
+        let planned = self.planned().ok()??;
         let retires =
             |member: &StaffSummary| self.staff_person_id(member).is_ok_and(|person| planned.find(person).is_some());
-        members.iter().filter(|member| retires(member)).map(|member| member.uid).collect()
+        Some(members.iter().filter(|member| retires(member)).map(|member| member.uid).collect())
     }
 
     /// Adds to `patches` what takes the planned retirement of `taken.person` out of the manager's lists, noting in

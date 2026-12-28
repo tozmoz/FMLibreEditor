@@ -1582,6 +1582,8 @@ export const ptPT: Strings = {
       /** The names of the two ends of the range, which have no labels of their own. */
       minReputation: "Reputação mínima",
       maxReputation: "Reputação máxima",
+      noManager: "Sem treinador",
+      noManagerTitle: "Clubes que têm equipa técnica neste jogo gravado, mas não têm treinador na equipa principal",
     },
   },
   /** The Clubs tab's national teams: each nation's men's and women's team, its senior team's squad and reputation. */
@@ -5885,6 +5887,40 @@ export const ptPT: Strings = {
     done: (count: number) =>
       count === 1 ? "1 mudança na equipa técnica" : `${format(count)} mudanças na equipa técnica`,
     undoTitle: "Anular estas mudanças na equipa técnica",
+  },
+
+  managers: {
+    button: "Encontrar treinadores",
+    buttonTitle: "Sugerir um treinador sem clube para cada um destes clubes",
+    title: "Treinadores para clubes sem treinador",
+    most: (shown, total) => `Os ${format(shown)} mais conhecidos de ${format(total)} clubes`,
+    reputation: "Reputação dos treinadores",
+    invalid: "Introduza números inteiros de 0 a 10 000.",
+    finding: "À procura de treinadores…",
+    columns: { club: "Clube", manager: "Treinador sugerido" },
+    pick: (name, club) => `${name} para ${club}`,
+    pickAll: "Todos os clubes",
+    nobody: "Não resta ninguém neste intervalo",
+    none: "Todos estes clubes já têm treinador.",
+    sameNation: "do país do clube",
+    knows: (level) => `conhece o futebol do país: ${format(level)} em 100`,
+    again: "Recomeçar",
+    againTitle: "Sugerir de novo também quem foi preterido",
+    hint:
+      "A combinação é do editor, não do jogo: a reputação mais próxima, com preferência por quem é do país do " +
+      "clube ou conhece o futebol de lá. Quem está para se retirar fica de fora. A assinatura é imediata, até ao " +
+      "fim da próxima época.",
+    unknown:
+      "O jogo também preenche sozinho as vagas. Não se sabe o que faz com uma vaga que ia preencher no mesmo dia.",
+    wages: (wages) => `${wages} no total`,
+    sign: (count) => (count === 1 ? "Contratar 1 treinador" : `Contratar ${format(count)} treinadores`),
+    signing: "A contratar…",
+    done: (count) =>
+      count === 0
+        ? "Nenhum treinador foi contratado"
+        : count === 1
+          ? "1 clube tem um novo treinador"
+          : `${format(count)} clubes têm um novo treinador`,
   },
 
   profileTabs: {

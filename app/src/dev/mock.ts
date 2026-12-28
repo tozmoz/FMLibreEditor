@@ -49,6 +49,7 @@ import {
   tendenciesOf,
   writeStyle,
 } from "./mockStaff";
+import { planManagers } from "./mockVacancies";
 import {
   humanClub as managedClub,
   scoutingOpportunities,
@@ -59,6 +60,7 @@ import {
 } from "./mockScouting";
 import { changeWatch, type WatchFixtures, watchedRows, watchLists, watchNews } from "./mockWatch";
 import type {
+  Appointment,
   ApplyReport,
   ArrayRef,
   AttributeBound,
@@ -170,6 +172,7 @@ import type {
   LoggedChange as ListedChange,
   MarkInfo,
   BatchUndo,
+  ManagersRequest,
   MassFilters,
   MassPreview,
   MassReport,
@@ -5663,8 +5666,15 @@ function clubMatches(club: ClubSummary, filter: ClubFilter, leagues = false): bo
     (!nation || (club.nation !== null && fold(club.nation).includes(fold(nation)))) &&
     (leagues || filter.leagueUid === undefined || club.leagueUid === filter.leagueUid) &&
     (filter.minReputation === undefined || (club.reputation !== null && club.reputation >= filter.minReputation)) &&
-    (filter.maxReputation === undefined || (club.reputation !== null && club.reputation <= filter.maxReputation))
+    (filter.maxReputation === undefined || (club.reputation !== null && club.reputation <= filter.maxReputation)) &&
+    (!filter.noManager || lacksManager(club.uid))
   );
+}
+
+/** Whether a fixture club has staff but no first-team manager, as the real `clubs_without_manager` finds them. */
+function lacksManager(uid: number): boolean {
+  const own = staff.filter((s) => s.clubUid === uid && (staffTeamIndex.get(s.uid) ?? 0) === 0);
+  return own.some((s) => STAFF_JOBS.includes(s.job ?? 0)) && !own.some((s) => s.job === MANAGER);
 }
 
 /**
@@ -6656,6 +6666,8 @@ let mockConnection: ConnectionInfo | null = null;
  */
 const unknownBuild = new URLSearchParams(window.location.search).has("unknownbuild");
 const failedChecks = new URLSearchParams(window.location.search).has("failedchecks");
+/** `?signingfails`: the last of several managers does not sign, for the dialog that says so. */
+const signingFails = new URLSearchParams(window.location.search).has("signingfails");
 /** `?refrozen` previews connecting to a save in which players and a club were frozen the last time. */
 const refrozen = new URLSearchParams(window.location.search).has("refrozen");
 /** `?noplayers` previews connecting while the game shows its main menu: the player list is not found. */
@@ -7352,6 +7364,42 @@ export async function mockInvoke<T>(command: string, args?: Record<string, unkno
         } catch (e) {
           const uid = joins ?? leaves ?? 0;
           report.failed.push({ uid, name: profileOf("staff", uid).name, field: "club", error: e as Failure });
+        }
+      }
+      return report as T;
+    }
+    case "plan_managers": {
+      const filter = { ...((args?.filter ?? {}) as ClubFilter), noManager: true };
+      const words = fold(String(args?.query ?? "")).split(/\s+/).filter(Boolean);
+      const vacant = clubs
+        .filter((c) => words.every((w) => fold(`${c.name} ${c.shortName ?? ""}`).includes(w)) && clubMatches(c, filter))
+        .sort((a, b) => (b.reputation ?? -1) - (a.reputation ?? -1));
+      return planManagers(vacant, args?.request as ManagersRequest, {
+        staff,
+        woman: isWoman,
+        reputation: (member) => staffDetails(member).reputation.current,
+        knowledge: (member, nation) => staffDetails(member).knowledge?.find((n) => n.uid === nation)?.level ?? 0,
+      }) as T;
+    }
+    case "appoint_managers": {
+      const batch = nextMassId++;
+      const report: MassReport = { batch, applied: 0, failed: [] };
+      const signings = args?.signings as (Appointment & { wage: number })[];
+      for (const { club, manager, wage } of signings) {
+        try {
+          // `?signingfails`: the game has filled the last place by itself meanwhile.
+          if (signingFails && report.applied > 0 && club === signings[signings.length - 1].club) {
+            const { uid, name } = staff[1];
+            throw failure("staff.managerTaken", `the club has a manager already (the member of staff with id ${uid})`, {
+              uid,
+              name,
+            });
+          }
+          moveStaff(manager, club, MANAGER, { wage });
+          changes[changes.length - 1].batch = batch;
+          report.applied += 1;
+        } catch (e) {
+          report.failed.push({ uid: club, name: mockClub(club).name, field: "club", error: e as Failure });
         }
       }
       return report as T;

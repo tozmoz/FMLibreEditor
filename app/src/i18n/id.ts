@@ -1489,6 +1489,8 @@ export const id: Strings = {
       reputationTitle: "Dari 0 sampai 10.000, seperti yang disimpan game",
       minReputation: "Reputasi terendah",
       maxReputation: "Reputasi tertinggi",
+      noManager: "Tanpa manajer",
+      noManagerTitle: "Klub yang punya staf di save ini, tetapi tim utamanya tanpa manajer",
     },
   },
   /** The Clubs tab's national teams: each nation's men's and women's team, its senior team's squad and reputation. */
@@ -5473,6 +5475,36 @@ export const id: Strings = {
     applying: "Melakukan perubahan…",
     done: (count: number) => `${format(count)} perubahan staf dilakukan`,
     undoTitle: "Batalkan perubahan staf ini",
+  },
+
+  managers: {
+    button: "Cari manajer",
+    buttonTitle: "Usulkan manajer tanpa klub untuk setiap klub ini",
+    title: "Manajer untuk klub tanpa manajer",
+    most: (shown, total) => `${format(shown)} klub paling terkenal dari ${format(total)}`,
+    reputation: "Reputasi manajer",
+    invalid: "Masukkan bilangan bulat dari 0 sampai 10.000.",
+    finding: "Mencari manajer…",
+    columns: { club: "Klub", manager: "Manajer usulan" },
+    pick: (name, club) => `${name} ke ${club}`,
+    pickAll: "Semua klub",
+    nobody: "Tidak ada lagi dalam rentang ini",
+    none: "Semua klub ini sekarang sudah punya manajer.",
+    sameNation: "dari negara klub",
+    knows: (level) => `mengenal sepak bola negaranya: ${format(level)} dari 100`,
+    again: "Mulai lagi",
+    againTitle: "Usulkan lagi juga yang tadi dilewati",
+    hint:
+      "Pencocokan ini buatan editor, bukan game: reputasi terdekat, dengan mendahulukan yang berasal dari negara " +
+      "klub atau mengenal sepak bolanya. Yang akan pensiun tidak disertakan. Kontrak berlaku seketika, sampai " +
+      "akhir musim depan.",
+    unknown:
+      "Game juga mengisi sendiri posisi yang kosong. Belum diketahui apa yang dilakukannya jika posisi itu akan " +
+      "diisi pada hari yang sama.",
+    wages: (wages) => `Total ${wages}`,
+    sign: (count) => `Kontrak ${format(count)} manajer`,
+    signing: "Mengontrak…",
+    done: (count) => (count === 0 ? "Tidak ada manajer yang dikontrak" : `${format(count)} klub punya manajer baru`),
   },
 
   profileTabs: {

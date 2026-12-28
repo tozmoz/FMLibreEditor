@@ -4,6 +4,7 @@ import { ClubProfile, readTab, type ClubTab } from "./ClubProfile";
 import { ExportButton } from "./ExportDialog";
 import { clubListText, profileText } from "./labels";
 import { ListBrowser, type ListRequest } from "./ListBrowser";
+import { ManagersButton } from "./ManagersDialog";
 import { MassEditButton } from "./MassEditDialog";
 import { ClubLogo, NationFlag, PICTURE_SIZE, WithPicture } from "./Picture";
 import { ReputationMeter } from "./ProfileParts";
@@ -52,6 +53,7 @@ function ClubBrowserView({ version, active, request, scope }: ClubBrowserProps) 
       toolbarActions={(list) => (
         <>
           <ExportButton entity="club" list={list} args={{ filter }} />
+          <ManagersButton fields={fields} list={list} />
           <MassEditButton entity="club" filters={{ clubFilter: filter }} list={list} />
         </>
       )}
