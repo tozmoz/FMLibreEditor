@@ -3,8 +3,9 @@
 // what they said before; what is refused, and what is still open; the report; and switched off again, everything as it
 // was. That much writes nothing to the game. With --writes, a change made before can be undone while its group is closed,
 // a freeze of a closed group waits, and a change of an open group is counted; one the scouts do not know comes to the
-// user's club and goes back; and a boost whose day is over goes back as a copy connects. A restart finds the rules.
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+// user's club and goes back; and a boost whose day is over goes back as a copy connects, and as the career is continued in
+// a save the app has not seen. A restart finds the rules.
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { App, SHOWN, sleep } from "../lib/app.mjs";
 import { clubPlayers, humanClubs, topClubs } from "../lib/witness.mjs";
@@ -41,8 +42,8 @@ export async function run({ app, report, probe, connection, writes: mayWrite }) 
   }
   const data = join(app.folder, "realistic-data");
   rmSync(data, { recursive: true, force: true });
-  const start = (port, folder) =>
-    App.start({ exe: app.exe, port: app.port + port, folder: join(app.folder, folder), env: { FMLIBRE_DATA: data } });
+  const start = (port, folder, known = data) =>
+    App.start({ exe: app.exe, port: app.port + port, folder: join(app.folder, folder), env: { FMLIBRE_DATA: known } });
   let copy;
   let early = null;
   try {
@@ -101,11 +102,28 @@ export async function run({ app, report, probe, connection, writes: mayWrite }) 
     report.check("a restart finds the rules", realistic.on && !realistic.ranges && realistic.hidePotential && realistic.closed.join() === "clubs", JSON.stringify(realistic));
     report.check("and the window goes by them", await copy.js(`document.documentElement.dataset.noPotential === "" && ${TAG}?.textContent === "Realistic"`));
     if (boosts) {
-      await boostOver(copy, report, probe, early, before.people.own);
+      await boostOver(copy, report, probe, early, before.people.own, "as the app connects");
     } else {
       report.skip("a boost whose day is over goes back as the app connects", early === null ? "writes to the game: run with --writes" : "the game does not tell the save's file");
     }
     report.check("no errors in the second copy's console", copy.consoleProblems.length === 0, copy.consoleProblems.slice(0, 3).join(" || "));
+
+    if (boosts) {
+      copy.close();
+      copy = null;
+      const other = join(app.folder, "realistic-other");
+      const managers = otherSave(data, other);
+      leaveBoost(other, probe, early, connection.gameDate);
+      copy = await start(6, "realistic-third", other);
+      const { realistic: none } = await copy.connect();
+      // Connecting took this save's record: the career continued has one to take as well.
+      rmSync(join(other, "timeline"), { recursive: true, force: true });
+      await copy.must("continue_career", { from: managers });
+      const { rules } = await copy.must("realistic_career");
+      report.check("a career continued in another save brings its rules", !none.on && rules.on && rules.closed.join() === "clubs", JSON.stringify(rules));
+      await boostOver(copy, report, probe, early, before.people.own, "as its career is continued in another save");
+      report.check("no errors in the third copy's console", copy.consoleProblems.length === 0, copy.consoleProblems.slice(0, 3).join(" || "));
+    }
   } finally {
     copy?.close();
     if (early !== null) putBack(report, probe, early);
@@ -507,11 +525,27 @@ function leaveBoost(data, probe, { own, were }, today) {
   for (const field of Object.keys(were)) probe.set("player", own.uid, field, BEST);
 }
 
-/** The boost went back as the app connected: his row and his profile have him whole all the same, and so does his record. */
-async function boostOver(app, report, probe, { own, were }, before) {
+/**
+ * Makes `folder` a data folder that knows the career of the data folder `data` by its managers alone, as one of a save
+ * the app has not seen would be offered it: what is frozen and its rules. The name it has there.
+ */
+function otherSave(data, folder) {
+  const { saves } = JSON.parse(readFileSync(join(data, "frozen.json"), "utf8"));
+  const [[key, kept]] = Object.entries(saves);
+  const [managers] = key.split("@");
+  const rules = (career) => join("realistic", `${career.replace(/[^A-Za-z0-9+]/g, "-")}.json`);
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(join(folder, "realistic"), { recursive: true });
+  writeFileSync(join(folder, "frozen.json"), JSON.stringify({ saves: { [managers]: kept } }));
+  copyFileSync(join(data, rules(key)), join(folder, rules(managers)));
+  return managers;
+}
+
+/** The boost went back: his row and his profile have him whole all the same, and so does his record. */
+async function boostOver(app, report, probe, { own, were }, before, when) {
   const fields = Object.keys(were);
   const now = probe.get("player", own.uid, fields);
-  report.check("a boost whose day is over goes back as the app connects", fields.every((field) => now[field] === were[field]), JSON.stringify({ were, now }));
+  report.check(`a boost whose day is over goes back ${when}`, fields.every((field) => now[field] === were[field]), JSON.stringify({ were, now }));
   const [row] = await app.must("players_by_uid", { uids: [own.uid] });
   const { attributes } = await app.must("player_details", { uid: own.uid });
   report.check("and leaves the user's own player whole in the lists", row.currentAbility === before.currentAbility && attributes.pace.raw === before.attributes.pace.raw,
