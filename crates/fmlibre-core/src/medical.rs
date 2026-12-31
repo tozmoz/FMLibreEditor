@@ -129,6 +129,11 @@ struct InjuryList {
     records: Vec<u64>,
 }
 
+/// The entries of a list as its block holds them.
+fn entry_bytes(entries: &[u64]) -> Vec<u8> {
+    entries.iter().flat_map(|entry| entry.to_le_bytes()).collect()
+}
+
 impl Session {
     /// The current injuries of `player`, read now.
     pub fn injuries(&self, player: &PlayerSummary) -> Result<Vec<Injury>, MoveError> {
@@ -159,6 +164,7 @@ impl Session {
         let mut patches = Patches::default();
         // The list ends where it begins; the injuries it held stay in its block, unlisted.
         patches.push(list.header + 8, list.end.to_le_bytes(), list.begin.to_le_bytes());
+        patches.0.push(Patch::kept(list.begin, &entry_bytes(&list.records)));
         Ok(HealPlan { player: player.uid, injuries: list.records.len(), patches: patches.0 })
     }
 
@@ -168,7 +174,8 @@ impl Session {
         Ok(Healed { player: plan.player, injuries: plan.injuries, patches: plan.patches.clone() })
     }
 
-    /// Lists the injuries again, provided the list is still as the healing left it.
+    /// Lists the injuries again, provided the list and the places they had in its block are still as the healing left
+    /// them: once the game has put a new injury there, the list may be empty again, but the old ones are gone.
     pub fn undo_heal(&self, done: &Healed) -> Result<(), MoveError> {
         self.undo_patches(&done.patches)
     }
@@ -199,12 +206,12 @@ impl Session {
         if bans == 0 {
             return Err(MoveError::NotBanned);
         }
-        let bytes = |entries: &[u64]| entries.iter().flat_map(|entry| entry.to_le_bytes()).collect::<Vec<u8>>();
         let mut patches = Patches::default();
         // The absences he keeps move to the front, and the list ends after them; the bans stay in its block, unlisted.
-        patches.push(list.begin, bytes(&list.records[..kept.len()]), bytes(&kept));
+        patches.push(list.begin, entry_bytes(&list.records[..kept.len()]), entry_bytes(&kept));
         let end = list.begin + 8 * kept.len() as u64;
         patches.push(list.header + 8, list.end.to_le_bytes(), end.to_le_bytes());
+        patches.0.push(Patch::kept(end, &entry_bytes(&list.records[kept.len()..])));
         Ok(LiftPlan { player: player.uid, bans, patches: patches.0 })
     }
 
@@ -214,7 +221,8 @@ impl Session {
         Ok(Lifted { player: plan.player, bans: plan.bans, patches: plan.patches.clone() })
     }
 
-    /// Lists the bans again, provided the list is still as the lifting left it.
+    /// Lists the bans again, provided the list and the places after its end are still as the lifting left them (see
+    /// [`Session::undo_heal`]).
     pub fn undo_lift_bans(&self, done: &Lifted) -> Result<(), MoveError> {
         self.undo_patches(&done.patches)
     }
@@ -423,5 +431,139 @@ mod tests {
         assert!(matches!(session.plan_remove_recurring(&player), Err(MoveError::NotListed)));
         let other = PlayerSummary { uid: 1, ..player };
         assert!(matches!(session.recurring_injuries(&other), Err(MoveError::Moved { uid: 1 })));
+    }
+}
+
+/// Healing and lifting in memory of the test's own, laid out as the game lays it out (see `Session::over`): Windows
+/// only.
+#[cfg(all(test, windows))]
+mod memory_tests {
+    use super::*;
+    use crate::session::Blocks;
+    use fmlibre_mem::Process;
+
+    /// A player in block 0 and his injury record in block 1; the block of the list a test fills is block 2, with room
+    /// for four, and the entries are in block 3.
+    struct World {
+        memory: Blocks,
+        session: Session,
+        player: PlayerSummary,
+    }
+
+    impl World {
+        fn new() -> Self {
+            let memory = Blocks::new(4);
+            let process = Process::open_read_write(std::process::id()).expect("the test opens its own process");
+            let session = Session::over(process, crate::layout_for(27).expect("FM27 layout"));
+            let player = PlayerSummary { address: memory.at(0), ..PlayerSummary::test(11, "A player") };
+            let p = &session.layout.player;
+            session.put(player.address + p.at(p.uid, player.shift), &player.uid.to_le_bytes());
+            session.put_pointer(player.address + p.injuries, memory.at(1));
+            Self { memory, session, player }
+        }
+
+        /// The header of the list of injuries, and of the list of absences.
+        fn injuries(&self) -> u64 {
+            self.memory.at(1)
+        }
+
+        fn absences(&self) -> u64 {
+            self.memory.at(1) + self.session.layout.ban.list
+        }
+
+        /// The record of the entry `n`.
+        fn entry(&self, n: u64) -> u64 {
+            self.memory.at(3) + 0x40 * n
+        }
+
+        /// Makes the entry `n` a ban, or another absence.
+        fn absence(&self, n: u64, ban: bool) {
+            let marker = if ban { BAN } else { 0 };
+            self.session.put(self.entry(n) + self.session.layout.ban.marker, &marker.to_le_bytes());
+        }
+
+        /// Has the list at `header` hold the entries `held`, as the game does: what is past its end stays.
+        fn hold(&self, header: u64, held: &[u64]) {
+            let block = self.memory.at(2);
+            for (place, &n) in held.iter().enumerate() {
+                self.session.put_pointer(block + 8 * place as u64, self.entry(n));
+            }
+            for (at, value) in [(0, block), (8, block + 8 * held.len() as u64), (16, block + 32)] {
+                self.session.put_pointer(header + at, value);
+            }
+        }
+
+        /// The entries the list at `header` holds.
+        fn held(&self, header: u64) -> Vec<u64> {
+            let list = self.session.record_list(header).expect("the list");
+            list.records.iter().map(|record| (record - self.entry(0)) / 0x40).collect()
+        }
+
+        // Written without the checks of a whole game, which `apply_heal` and `apply_lift_bans` ask for.
+        fn heal(&self) -> Healed {
+            let plan = self.session.plan_heal(&self.player).expect("a plan");
+            self.session.write_patches(&plan.patches).expect("healed");
+            Healed { player: plan.player, injuries: plan.injuries, patches: plan.patches }
+        }
+
+        fn lift(&self) -> Lifted {
+            let plan = self.session.plan_lift_bans(&self.player).expect("a plan");
+            self.session.write_patches(&plan.patches).expect("lifted");
+            Lifted { player: plan.player, bans: plan.bans, patches: plan.patches }
+        }
+    }
+
+    #[test]
+    fn healed_injuries_come_back_with_an_undo() {
+        let world = World::new();
+        world.hold(world.injuries(), &[0, 1]);
+        let done = world.heal();
+        assert_eq!((done.injuries, world.held(world.injuries())), (2, vec![]));
+        world.session.undo_heal(&done).expect("undone");
+        assert_eq!(world.held(world.injuries()), [0, 1]);
+    }
+
+    #[test]
+    fn healing_is_not_undone_once_the_game_reused_the_list() {
+        let world = World::new();
+        world.hold(world.injuries(), &[0, 1]);
+        let done = world.heal();
+        // A new injury, then he is over it: the list ends where it begins again.
+        world.hold(world.injuries(), &[2]);
+        world.hold(world.injuries(), &[]);
+        assert!(matches!(world.session.undo_heal(&done), Err(MoveError::Changed { .. })));
+        assert!(world.held(world.injuries()).is_empty());
+    }
+
+    #[test]
+    fn lifted_bans_come_back_with_an_undo() {
+        let world = World::new();
+        for (n, ban) in [(0, true), (1, false), (2, true)] {
+            world.absence(n, ban);
+        }
+        world.hold(world.absences(), &[0, 1, 2]);
+        let done = world.lift();
+        assert_eq!((done.bans, world.held(world.absences())), (2, vec![1]));
+        world.session.undo_lift_bans(&done).expect("undone");
+        assert_eq!(world.held(world.absences()), [0, 1, 2]);
+    }
+
+    #[test]
+    fn lifting_is_not_undone_once_the_game_reused_the_list() {
+        // Every entry a ban, and one absence kept in front of the new ban.
+        for (before, kept) in [(vec![0, 2], vec![]), (vec![0, 1, 2], vec![1])] {
+            let world = World::new();
+            for (n, ban) in [(0, true), (1, false), (2, true), (3, true)] {
+                world.absence(n, ban);
+            }
+            world.hold(world.absences(), &before);
+            let done = world.lift();
+            assert_eq!(world.held(world.absences()), kept);
+            // A new ban, then he has served it.
+            world.hold(world.absences(), &[kept.as_slice(), &[3]].concat());
+            world.hold(world.absences(), &kept);
+            assert!(matches!(world.session.undo_lift_bans(&done), Err(MoveError::Changed { .. })));
+            assert_eq!(world.held(world.absences()), kept);
+        }
     }
 }
