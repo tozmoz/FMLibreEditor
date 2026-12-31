@@ -6140,7 +6140,7 @@ export const en = {
         },
         {
           title: "Scenarios and packages.",
-          text: "Open a league to foreign players, give every club the same money or make the stars 18 again, and see each change before it is made. Keep your own changes as a package, and share it with other careers.",
+          text: "Open a league to foreign players, give every club the same money or make the stars 18 again, and see what will change before it does. Keep your own changes as a package, and share it with other careers.",
         },
         {
           title: "Realistic career.",

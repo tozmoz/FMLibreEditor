@@ -5555,7 +5555,7 @@ export const ptPT: Strings = {
         },
         {
           title: "Cenários e pacotes.",
-          text: "Abra uma liga aos jogadores estrangeiros, dê o mesmo dinheiro a todos os clubes ou faça as estrelas voltarem aos 18 anos, e veja cada alteração antes de ser feita. Guarde as suas próprias alterações como um pacote e partilhe-o com outras carreiras.",
+          text: "Abra uma liga aos jogadores estrangeiros, dê o mesmo dinheiro a todos os clubes ou faça as estrelas voltarem aos 18 anos, e veja antes o que vai mudar. Guarde as suas próprias alterações como um pacote e partilhe-o com outras carreiras.",
         },
         {
           title: "Carreira realista.",
@@ -5575,7 +5575,7 @@ export const ptPT: Strings = {
         },
         {
           title: "Equipa técnica e clubes.",
-          text: "As estrelas, a tática e as tendências de um treinador, e a melhor equipa técnica para os salários de um clube. De um clube, pode editar os contratos de patrocínio, as dívidas, a visão, os clubes parceiros, os adeptos e as cores dos equipamentos.",
+          text: "As estrelas, a tática e as tendências de um treinador, e a melhor equipa técnica que os salários de um clube permitem. De um clube, pode editar os contratos de patrocínio, as dívidas, a visão, os clubes parceiros, os adeptos e as cores dos equipamentos.",
         },
         {
           title: "Mais novidades.",

@@ -5418,7 +5418,7 @@ export const fr: Strings = {
         },
         {
           title: "Scénarios et packs.",
-          text: "Ouvrez un championnat aux joueurs étrangers, donnez le même argent à tous les clubs ou rendez aux stars leurs 18 ans, et voyez chaque modification avant qu'elle soit faite. Gardez vos propres modifications dans un pack et partagez-le avec d'autres carrières.",
+          text: "Ouvrez un championnat aux joueurs étrangers, donnez le même argent à tous les clubs ou rendez aux stars leurs 18 ans, et voyez d'abord ce qui va changer. Gardez vos propres modifications dans un pack et partagez-le avec d'autres carrières.",
         },
         {
           title: "Carrière réaliste.",
@@ -5430,7 +5430,7 @@ export const fr: Strings = {
         },
         {
           title: "Transferts.",
-          text: "Choisissez le jour d'un transfert, ajoutez des versements, des primes et un prix de retour, transférez plusieurs joueurs à la fois et modifiez les transferts déjà conclus. L'enregistrement de l'effectif, les permis de travail et les périodes de mercato se modifient aussi.",
+          text: "Choisissez le jour d'un transfert, ajoutez des versements, des primes et un prix de retour, transférez plusieurs joueurs à la fois et modifiez les transferts déjà convenus. L'enregistrement de l'effectif, les permis de travail et les périodes de mercato se modifient aussi.",
         },
         {
           title: "Joueurs.",
@@ -5438,7 +5438,7 @@ export const fr: Strings = {
         },
         {
           title: "Staff et clubs.",
-          text: "Les étoiles, la tactique et les tendances d'un entraîneur, et le meilleur staff pour les salaires d'un club. D'un club, vous pouvez modifier les contrats de sponsoring, les dettes, la vision, les clubs affiliés, les supporters et les couleurs des maillots.",
+          text: "Les étoiles, la tactique et les tendances d'un entraîneur, et le meilleur staff que permettent les salaires d'un club. D'un club, vous pouvez modifier les contrats de sponsoring, les dettes, la vision, les clubs affiliés, les supporters et les couleurs des maillots.",
         },
         {
           title: "Autres nouveautés.",

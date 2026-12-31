@@ -5139,7 +5139,7 @@ export const id: Strings = {
         },
         {
           title: "Skenario dan paket.",
-          text: "Buka liga untuk pemain asing, beri semua klub uang yang sama, atau jadikan para bintang berusia 18 lagi, dan lihat setiap perubahan sebelum dilakukan. Simpan perubahanmu sendiri sebagai paket dan bagikan ke karier lain.",
+          text: "Buka liga untuk pemain asing, beri semua klub uang yang sama, atau jadikan para bintang kembali berusia 18 tahun, dan lihat dulu apa yang akan berubah. Simpan perubahanmu sendiri sebagai paket dan bagikan ke karier lain.",
         },
         {
           title: "Karier realistis.",

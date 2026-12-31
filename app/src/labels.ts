@@ -13,6 +13,7 @@
 import { formatNumber } from "./format";
 import { intlLocale, strings } from "./i18n";
 import type { Strings } from "./i18n/en";
+import { INTEREST_JOBS } from "./i18n/fieldNames";
 import { ruleFieldLabel } from "./squadRules";
 import { FORMATIONS } from "./staffStyle";
 import type { CaptainRole, City, EditEntity, Nation, SubstitutionRule } from "./types";
@@ -115,25 +116,6 @@ function licenceName(code: number): string {
   const { licences, studying } = strings.people;
   return code < 0 ? studying(licences[-code] ?? licences[0]) : (licences[code] ?? licences[0]);
 }
-
-/** The contract code of each job the game keeps someone's interest in, for its name. */
-const INTEREST_JOBS: Readonly<Record<string, number>> = {
-  manager: 16,
-  assistant: 20,
-  coach: 2,
-  physio: 12,
-  scout: 14,
-  goalkeeping_coach: 34,
-  fitness_coach: 26,
-  set_piece_coach: 22,
-  chairperson: 4,
-  director_of_football: 10,
-  youth_development: 64,
-  loan_manager: 86,
-  analyst: 60,
-  sports_scientist: 48,
-  technical_director: 88,
-};
 
 /** The name of a job the game keeps someone's interest in, by the key of its field ("job_interest.scout": "scout"). */
 export const interestJobLabel = (key: string): string => (key in INTEREST_JOBS ? jobLabel(INTEREST_JOBS[key]) : key);

@@ -5387,11 +5387,11 @@ export const de: Strings = {
       "0.6.3": [
         {
           title: "Automatisierungen.",
-          text: "Der Editor erledigt in Ihrer Karriere Dinge von selbst, montags, an Spieltagen oder zu Beginn einer Saison: Er regeneriert die Mannschaft, stockt ein Budget auf, hält einen Wert oder meldet auslaufende Verträge. Sie finden sie unter „Änderungen“.",
+          text: "Der Editor erledigt in Ihrer Karriere Dinge von selbst, montags, an Spieltagen oder zu Beginn einer Saison: Er regeneriert die Mannschaft, stockt ein Budget auf, hält einen Wert oder meldet auslaufende Verträge. Die Automatisierungen finden Sie unter „Änderungen“.",
         },
         {
           title: "Szenarien und Pakete.",
-          text: "Öffnen Sie eine Liga für ausländische Spieler, geben Sie allen Vereinen gleich viel Geld oder machen Sie die Stars wieder 18, und sehen Sie jede Änderung, bevor sie erfolgt. Bewahren Sie Ihre eigenen Änderungen als Paket auf und teilen Sie es mit anderen Karrieren.",
+          text: "Öffnen Sie eine Liga für ausländische Spieler, geben Sie allen Vereinen gleich viel Geld oder machen Sie die Stars wieder 18, und sehen Sie vorher, was sich ändert. Bewahren Sie Ihre eigenen Änderungen als Paket auf und teilen Sie es mit anderen Karrieren.",
         },
         {
           title: "Realistische Karriere.",

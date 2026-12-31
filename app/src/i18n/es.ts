@@ -5302,11 +5302,11 @@ export const es: Strings = {
       "0.6.3": [
         {
           title: "Automatizaciones.",
-          text: "El editor hace cosas por sí solo en tu partida, los lunes, los días de partido o al empezar la temporada: recupera al equipo, añade dinero a un presupuesto, mantiene un valor o te avisa de los contratos que se acaban. Están en la vista Cambios.",
+          text: "El editor hace cosas por sí solo en tu partida, los lunes, los días de partido o al empezar la temporada: recupera al equipo, añade dinero a un presupuesto, mantiene un valor o te avisa de los contratos que se acaban. Las encuentras en la vista Cambios.",
         },
         {
           title: "Escenarios y paquetes.",
-          text: "Abre una liga a los jugadores extranjeros, da a todos los clubes el mismo dinero o haz que las estrellas vuelvan a tener 18 años, y mira cada cambio antes de hacerlo. Guarda tus propios cambios como paquete y compártelo con otras partidas.",
+          text: "Abre una liga a los jugadores extranjeros, da a todos los clubes el mismo dinero o haz que las estrellas vuelvan a tener 18 años, y mira antes qué va a cambiar. Guarda tus propios cambios como paquete y compártelo con otras partidas.",
         },
         {
           title: "Carrera realista.",
@@ -5326,7 +5326,7 @@ export const es: Strings = {
         },
         {
           title: "Personal y clubes.",
-          text: "Las estrellas, la táctica y las tendencias de un preparador, y el mejor personal para los salarios de un club. De un club se pueden editar los patrocinios, las deudas, la visión, los equipos afiliados, la afición y los colores de las equipaciones.",
+          text: "Las estrellas, la táctica y las tendencias de un preparador, y el mejor personal que permiten los salarios de un club. De un club se pueden editar los patrocinios, las deudas, la visión, los equipos afiliados, la afición y los colores de las equipaciones.",
         },
         {
           title: "Otras novedades.",
@@ -5334,7 +5334,7 @@ export const es: Strings = {
         },
         {
           title: "Correcciones.",
-          text: "Un traspaso o una cesión acordados ya no cierran el juego días después. Un jugador de un equipo B se puede traspasar en el acto, un agente libre se puede fichar nada más cargar una partida, y en una partida nueva de ligas pequeñas ya no se rechazan los traspasos.",
+          text: "Un traspaso o una cesión acordados ya no hacen que el juego se cierre días después. Un jugador de un equipo B se puede traspasar en el acto, un agente libre se puede fichar nada más cargar una partida, y en una partida nueva de ligas pequeñas ya no se rechazan los traspasos.",
         },
       ],
       "0.6.2": [

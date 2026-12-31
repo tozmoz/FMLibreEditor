@@ -164,7 +164,7 @@ shows them.
 - Heal injuries, lift bans, remove unhappiness, prevent retirement, raise morale and fitness,
   max out attributes, set captains, for one player or a whole team. The menu at the end of a
   player's row in a squad makes him captain or removes his unhappiness.
-- Remove the recurring injuries of a player, in the Medical tab of his profile: they come back
+- Remove the recurring injuries of a player, in the Health tab of his profile: they come back
   again and again, and keep his injury susceptibility high.
 - Prevent the retirement the game plans for a member of staff, a manager included, from his
   profile. Staff have no trait to play on, so the game may plan one again later.
@@ -361,12 +361,13 @@ game gave apart from what the app added. The app remembers it for the save.
   every club with the same money, the world's best players at 18 again, better youth setups in
   the lower leagues, or a golden generation. Pick the competition, league or nation and how much.
 - One of your templates, or a recipe, for a club, a league or a nation.
-- Your own **packages**: made from the changes of a career, or from scenarios put together. Copy
-  one, or export it to a file, and another FM27 player can import it into their own career.
+- Your own **packages**: made from the values and squad rules you changed in a career, or from
+  scenarios put together. Copy one, or export it to a file, and another FM27 player can import it
+  into their own career.
 
-Before anything is written you see every player, club and competition it would change, each value
-before and after, and whom your save does not have. Leave out any part. **Undo this package** takes
-all of it back.
+Before anything is written you see what it would change, each value before and after (the first 200
+of a part, and how many more there are), and whom your save does not have. Leave out any part.
+**Undo this package** takes all of it back.
 
 ## Automations
 
@@ -383,10 +384,12 @@ Six are ready to use. Before you save one you see its next day and what it would
 now. It runs once the game stands still on its day; if you play on past that day, it runs the next
 time the game stands still, but for a match day, which is over then.
 
-Each has its history, with **Undo** for what a run changed, and a box that starts and stops it with
-one click. A template is copied into the automation as it is then: a later change of the template
-leaves the automation alone. If you load an older save, what ran after its day is marked as not in
-the save, and runs again when its day comes.
+Each has its history, with **Undo** for the values a run changed, and a box that starts and stops it
+with one click. Of the care for the first team only the last run can be undone, until you close the
+editor; a boost has no undo, as it goes back by itself once the day is over. Unfreezing cannot be
+undone. A template is copied into the automation as it is then: a later change of the template leaves
+the automation alone. If you load an older save, what ran after its day is marked as not in the save,
+and runs again when its day comes.
 
 ## Realistic career
 

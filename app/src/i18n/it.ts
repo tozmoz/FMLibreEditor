@@ -5335,7 +5335,7 @@ export const it: Strings = {
         },
         {
           title: "Scenari e pacchetti.",
-          text: "Apri un campionato ai giocatori stranieri, dai a tutte le società gli stessi soldi o riporta le stelle a 18 anni, e guarda ogni modifica prima che venga fatta. Conserva le tue modifiche in un pacchetto e condividilo con altre carriere.",
+          text: "Apri un campionato ai giocatori stranieri, dai a tutte le società gli stessi soldi o riporta le stelle a 18 anni, e guarda prima che cosa cambierà. Conserva le tue modifiche in un pacchetto e condividilo con altre carriere.",
         },
         {
           title: "Carriera realistica.",
@@ -5355,7 +5355,7 @@ export const it: Strings = {
         },
         {
           title: "Staff e società.",
-          text: "Le stelle, la tattica e le inclinazioni di un preparatore, e lo staff migliore per gli stipendi di una società. Di una società si possono modificare sponsorizzazioni, debiti, visione, club affiliati, tifosi e colori delle divise.",
+          text: "Le stelle, la tattica e le inclinazioni di un preparatore, e lo staff migliore che gli stipendi di una società permettono. Di una società si possono modificare sponsorizzazioni, debiti, visione, club affiliati, tifosi e colori delle divise.",
         },
         {
           title: "Altre novità.",
@@ -5363,7 +5363,7 @@ export const it: Strings = {
         },
         {
           title: "Correzioni.",
-          text: "Un trasferimento o un prestito organizzato non manda più in crash il gioco giorni dopo. Un giocatore di una squadra B può essere trasferito subito, uno svincolato può essere ingaggiato appena caricata una partita, e in una nuova carriera di campionati minori i trasferimenti non vengono più rifiutati.",
+          text: "Un trasferimento o un prestito organizzato non manda più in crash il gioco giorni dopo. Un giocatore di una squadra B può essere trasferito subito, uno svincolato può essere ingaggiato appena caricato un salvataggio, e in una nuova carriera di campionati minori i trasferimenti non vengono più rifiutati.",
         },
       ],
       "0.6.2": [

@@ -5557,7 +5557,7 @@ export const ptBR: Strings = {
         },
         {
           title: "Cenários e pacotes.",
-          text: "Abra uma liga aos jogadores estrangeiros, dê o mesmo dinheiro a todos os clubes ou faça os craques voltarem aos 18 anos, e veja cada alteração antes de ela ser feita. Guarde suas próprias alterações como um pacote e compartilhe-o com outras carreiras.",
+          text: "Abra uma liga aos jogadores estrangeiros, dê o mesmo dinheiro a todos os clubes ou faça os craques voltarem aos 18 anos, e veja antes o que vai mudar. Guarde suas próprias alterações como um pacote e compartilhe-o com outras carreiras.",
         },
         {
           title: "Carreira realista.",
@@ -5577,7 +5577,7 @@ export const ptBR: Strings = {
         },
         {
           title: "Funcionários e clubes.",
-          text: "As estrelas, a tática e as tendências de um treinador, e a melhor equipe para os salários de um clube. De um clube, dá para editar os contratos de patrocínio, as dívidas, a visão, os clubes parceiros, a torcida e as cores dos uniformes.",
+          text: "As estrelas, a tática e as tendências de um treinador, e a melhor equipe técnica que os salários de um clube permitem. De um clube, dá para editar os contratos de patrocínio, as dívidas, a visão, os clubes parceiros, a torcida e as cores dos uniformes.",
         },
         {
           title: "Mais novidades.",
@@ -5585,7 +5585,7 @@ export const ptBR: Strings = {
         },
         {
           title: "Correções.",
-          text: "Uma transferência ou um empréstimo agendado não trava mais o jogo dias depois. O jogador de um time B pode ser transferido na hora, um jogador sem clube pode ser contratado logo depois de carregar um save, e as transferências não são mais recusadas em uma nova carreira de ligas pequenas.",
+          text: "Uma transferência ou um empréstimo agendado não faz mais o jogo fechar sozinho dias depois. O jogador de um time B pode ser transferido na hora, um jogador sem clube pode ser contratado logo depois de carregar um save, e as transferências não são mais recusadas em uma nova carreira de ligas pequenas.",
         },
       ],
       "0.6.2": [

@@ -5207,7 +5207,7 @@ export const tr: Strings = {
         },
         {
           title: "Senaryolar ve paketler.",
-          text: "Bir ligde yabancı sınırını kaldır, bütün kulüplere aynı parayı ver veya yıldızları yeniden 18 yaşına döndür; her değişikliği yapılmadan önce gör. Kendi değişikliklerini paket olarak sakla ve başka kariyerlerle paylaş.",
+          text: "Bir ligde yabancı sınırını kaldır, bütün kulüplere aynı parayı ver veya yıldızları yeniden 18 yaşına döndür; neyin değişeceğini önceden gör. Kendi değişikliklerini paket olarak sakla ve başka kariyerlerle paylaş.",
         },
         {
           title: "Gerçekçi kariyer.",
