@@ -31,6 +31,8 @@ tokio = { version = "1", features = ["rt-multi-thread"] }
 [target.'cfg(windows)'.dependencies]
 # One copy of the app at a time: starting a second brings the first one's window to the front (see `run` in src/lib.rs).
 tauri-plugin-single-instance = "2"
+# Tells Wine from Windows (see src/window.rs).
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_LibraryLoader"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # Where macOS runs the app from a read-only copy, where the app really is (see src/self_update.rs).

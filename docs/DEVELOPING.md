@@ -448,6 +448,11 @@ to the front (`tauri-plugin-single-instance`, see `run` in `app/src-tauri/src/li
 started with `FMLIBRE_DATA` set is not held back and holds no one back, so the smoke tests can
 start copies beside each other and beside the one you have open.
 
+The app creates its window itself, from its entry in `tauri.conf.json` (`"create": false`, see
+`app/src-tauri/src/window.rs`). Under Wine, which includes Steam's Proton on Linux, it turns off Tauri's
+drag-and-drop handler and Chromium's sandbox and GPU drawing, without which WebView2 crashes, stays blank
+or takes clicks in the wrong place (issue #197). Linux is not supported: nobody tests releases on it.
+
 The changes written to each career are kept in the same data folder, in
 `history\<storefront>-<UIDs of the human managers>.jsonl`: one JSON line per change or undo, added
 to the end as they are made, so the Changes view lists them again after a restart (see `History`

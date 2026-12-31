@@ -19,6 +19,7 @@ mod shaping;
 mod templates;
 mod transfers;
 mod watching;
+mod window;
 
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -9042,6 +9043,8 @@ pub fn run() {
         .manage(Graphics::default())
         .manage(Background::default())
         .setup(|app| {
+            // First, as Tauri creates the windows it is left to create.
+            window::create(app.handle())?;
             // Reading the packs' config files takes a moment: do it beside the window. FM keeps its user data
             // in the documents folder on Windows and in Application Support on macOS, or somewhere else, which
             // GRAPHICS_FOLDER can name.
