@@ -24,7 +24,7 @@ show. Where nobody has made that check yet, the table has a dash, and the app sa
 why there is nothing to show:
 
 - **Prize money:** what a club's league pays, in the club's finances.
-- **Sponsorship deals:** a club's deals, in its finances (read only).
+- **Sponsorship deals:** what a club's sponsors pay it and until when, in its Finances tab.
 - **Squad rules:** the Competitions tab, and the league's limits in the Transfer planner.
 - **National teams:** the Clubs tab's National teams switch.
 

@@ -5200,6 +5200,44 @@ export const tr: Strings = {
     link: "Yenilikler",
     command: "Bu sürümdeki yenilikler",
     versions: {
+      "0.6.3": [
+        {
+          title: "Otomasyonlar.",
+          text: "Editör kariyerinde bazı işleri kendi kendine yapıyor: pazartesileri, maç günlerinde veya sezon başında takımı dinlendiriyor, bütçeye para ekliyor, bir değeri koruyor ya da süresi dolmak üzere olan sözleşmeleri haber veriyor. Değişiklikler sekmesinden açılıyor.",
+        },
+        {
+          title: "Senaryolar ve paketler.",
+          text: "Bir ligde yabancı sınırını kaldır, bütün kulüplere aynı parayı ver veya yıldızları yeniden 18 yaşına döndür; neyin değişeceğini önceden gör. Kendi değişikliklerini paket olarak sakla ve başka kariyerlerle paylaş.",
+        },
+        {
+          title: "Gerçekçi kariyer.",
+          text: "Potansiyelleri ve gizli özellikleri gizle, yalnızca gözlemcilerinin bildiklerini gör, değiştirmek istemediğin alanları kapat. Ayarlar'dan, her kariyer için ayrı açılıyor.",
+        },
+        {
+          title: "İstatistik.",
+          text: "Oyuncuların bu sezon yaptıkları: listede sütunlar, profilde lig ortalamalarıyla birlikte İstatistik sekmesi, Gözlem'de de Fiyat/performans. Gözlemcilerinin bir oyuncu hakkında söyledikleri de listede ve profilinde.",
+        },
+        {
+          title: "Transferler.",
+          text: "Transferin gününü seç, taksit, prim ve geri alma bedeli ekle, birkaç oyuncuyu birden transfer et, üzerinde anlaşılmış transferleri değiştir. Oyuncu lisans kaydı, çalışma izinleri ve transfer dönemleri de değiştirilebiliyor.",
+        },
+        {
+          title: "Oyuncular.",
+          text: "Oyunculardan kopyala ve Oyuncu tasarla, Hazır işlemler menüsünde kendi şablonların ve tek tek değerleri dondurma. Profil, bir rolün istediği özellikleri işaretliyor. İlişkiler, diller ve verilen sözler düzenlenebiliyor, tekrarlayan sakatlıklar kaldırılabiliyor.",
+        },
+        {
+          title: "Personel ve kulüpler.",
+          text: "Bir antrenörün yıldızları, taktiği ve eğilimleri, kulübün maaş bütçesine göre en iyi ekip. Kulübün sponsorluk anlaşmaları, borçları, hedefleri, pilot kulüpleri, taraftarları ve forma renkleri de düzenlenebiliyor.",
+        },
+        {
+          title: "Diğer yenilikler.",
+          text: "Geleneksel Çince arayüz; bağlanırken ve veriler yeniden okunurken daha az bellek kullanımı.",
+        },
+        {
+          title: "Düzeltmeler.",
+          text: "Ayarlanan bir transfer veya kiralama artık günler sonra oyunu çökertmiyor. B takımı oyuncusu hemen transfer edilebiliyor, serbest oyuncuyla kayıt yüklenir yüklenmez sözleşme yapılabiliyor, küçük liglerle açılan yeni kariyerde transferler artık reddedilmiyor.",
+        },
+      ],
       "0.6.2": [
         {
           title: "Gözlem.",

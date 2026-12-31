@@ -5299,6 +5299,44 @@ export const es: Strings = {
     link: "Novedades",
     command: "Novedades de esta versión",
     versions: {
+      "0.6.3": [
+        {
+          title: "Automatizaciones.",
+          text: "El editor hace cosas por sí solo en tu partida, los lunes, los días de partido o al empezar la temporada: recupera al equipo, añade dinero a un presupuesto, mantiene un valor o te avisa de los contratos que se acaban. Las encuentras en la vista Cambios.",
+        },
+        {
+          title: "Escenarios y paquetes.",
+          text: "Abre una liga a los jugadores extranjeros, da a todos los clubes el mismo dinero o haz que las estrellas vuelvan a tener 18 años, y mira antes qué va a cambiar. Guarda tus propios cambios como paquete y compártelo con otras partidas.",
+        },
+        {
+          title: "Carrera realista.",
+          text: "Oculta los potenciales y los atributos ocultos, mira solo lo que saben tus ojeadores y cierra lo que no quieras cambiar. Se activa en los ajustes, para cada carrera por separado.",
+        },
+        {
+          title: "Estadísticas.",
+          text: "Lo que han hecho los jugadores esta temporada: columnas en la lista, una pestaña Estadísticas en el perfil con las medias de la liga y Calidad-precio en Ojeo. Lo que dicen tus ojeadores de un jugador también está en la lista y en su perfil.",
+        },
+        {
+          title: "Traspasos.",
+          text: "Elige el día de un traspaso, añade plazos, primas y un precio de recompra, traspasa a varios jugadores a la vez y cambia los traspasos ya acordados. También se pueden cambiar la inscripción de la plantilla, los permisos de trabajo y los periodos de fichajes.",
+        },
+        {
+          title: "Jugadores.",
+          text: "Copiar de jugadores y Diseñar un jugador, plantillas propias en el menú Recetas y valores congelados uno a uno. El perfil marca los atributos que pide un rol. Las relaciones, los idiomas y las promesas se pueden editar, y las lesiones recurrentes, quitar.",
+        },
+        {
+          title: "Personal y clubes.",
+          text: "Las estrellas, la táctica y las tendencias de un preparador, y el mejor personal que permiten los salarios de un club. De un club se pueden editar los patrocinios, las deudas, la visión, los equipos afiliados, la afición y los colores de las equipaciones.",
+        },
+        {
+          title: "Otras novedades.",
+          text: "El editor en chino tradicional, y menos memoria al conectar y al recargar los datos.",
+        },
+        {
+          title: "Correcciones.",
+          text: "Un traspaso o una cesión acordados ya no hacen que el juego se cierre días después. Un jugador de un equipo B se puede traspasar en el acto, un agente libre se puede fichar nada más cargar una partida, y en una partida nueva de ligas pequeñas ya no se rechazan los traspasos.",
+        },
+      ],
       "0.6.2": [
         {
           title: "Ojeo.",

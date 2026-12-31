@@ -6133,6 +6133,44 @@ export const en = {
      * the dialog shows it in English. A release adds its version here (see docs/DEVELOPING.md).
      */
     versions: {
+      "0.6.3": [
+        {
+          title: "Automations.",
+          text: "The editor does things by itself in your career, on Mondays, on match days or at the start of a season: refresh the team, add to a budget, keep a value, or tell you of contracts running out. You find them in the Changes view.",
+        },
+        {
+          title: "Scenarios and packages.",
+          text: "Open a league to foreign players, give every club the same money or make the stars 18 again, and see what will change before it does. Keep your own changes as a package, and share it with other careers.",
+        },
+        {
+          title: "Realistic career.",
+          text: "Hide potentials and hidden attributes, see only what your scouts know, and close what you do not want to change. You switch it on in the settings, for each career on its own.",
+        },
+        {
+          title: "Statistics.",
+          text: "What players did this season: columns in the list, a Statistics tab in the profile with the league's averages, and Value for money in Scouting. What your scouts say of a player is in the list and in his profile too.",
+        },
+        {
+          title: "Transfers.",
+          text: "Pick the day of a move, add instalments, bonuses and a buy-back price, move several players at once, and change moves already agreed. Squad registration, work permits and transfer windows can be changed too.",
+        },
+        {
+          title: "Players.",
+          text: "Copy from players and Build a player, templates of your own in the Recipes menu, and freezes of single values. A profile marks the attributes a role asks for. Relationships, languages and promises can be edited, and recurring injuries removed.",
+        },
+        {
+          title: "Staff and clubs.",
+          text: "A coach's stars, tactics and tendencies, and the best staff for a club's wages. A club's sponsorship deals, debts, vision, affiliated clubs, supporters and kit colours can be edited.",
+        },
+        {
+          title: "Also new.",
+          text: "The editor in Traditional Chinese, and less memory taken while it connects and reloads the data.",
+        },
+        {
+          title: "Fixes.",
+          text: "An arranged transfer or loan no longer crashes the game days later. A B team's player can be moved at once, a free agent can be signed right after a save is loaded, and transfers are no longer refused in a new career of small leagues.",
+        },
+      ],
       "0.6.2": [
         {
           title: "Scouting.",

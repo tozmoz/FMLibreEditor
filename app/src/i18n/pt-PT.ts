@@ -5548,6 +5548,44 @@ export const ptPT: Strings = {
     link: "Novidades",
     command: "Novidades desta versão",
     versions: {
+      "0.6.3": [
+        {
+          title: "Automatizações.",
+          text: "O editor faz coisas sozinho na sua carreira, às segundas-feiras, em dias de jogo ou no início da época: recupera a equipa, aumenta um orçamento, mantém um valor ou avisa-o dos contratos a terminar. Encontra-as no ecrã Alterações.",
+        },
+        {
+          title: "Cenários e pacotes.",
+          text: "Abra uma liga aos jogadores estrangeiros, dê o mesmo dinheiro a todos os clubes ou faça as estrelas voltarem aos 18 anos, e veja antes o que vai mudar. Guarde as suas próprias alterações como um pacote e partilhe-o com outras carreiras.",
+        },
+        {
+          title: "Carreira realista.",
+          text: "Esconda os potenciais e os atributos ocultos, veja só o que os seus olheiros sabem e feche o que não quer alterar. Ativa-se nas definições, para cada carreira em separado.",
+        },
+        {
+          title: "Estatísticas.",
+          text: "O que os jogadores fizeram esta época: colunas na lista, um separador Estatísticas no perfil com as médias da liga e Qualidade-preço em Observação. O que os seus olheiros dizem de um jogador também está na lista e no perfil dele.",
+        },
+        {
+          title: "Transferências.",
+          text: "Escolha o dia de uma transferência, acrescente prestações, bónus e um preço de recompra, transfira vários jogadores de uma vez e altere as transferências já acordadas. A inscrição da equipa, as licenças de trabalho e as janelas de transferências também se podem alterar.",
+        },
+        {
+          title: "Jogadores.",
+          text: "Copiar de jogadores e Construir um jogador, modelos seus no menu Receitas e o congelamento de valores um a um. O perfil assinala os atributos que uma função pede. As relações, os idiomas e as promessas podem ser editados, e as lesões recorrentes removidas.",
+        },
+        {
+          title: "Equipa técnica e clubes.",
+          text: "As estrelas, a tática e as tendências de um treinador, e a melhor equipa técnica que os salários de um clube permitem. De um clube, pode editar os contratos de patrocínio, as dívidas, a visão, os clubes parceiros, os adeptos e as cores dos equipamentos.",
+        },
+        {
+          title: "Mais novidades.",
+          text: "O editor em chinês tradicional, e menos memória usada ao ligar e ao recarregar os dados.",
+        },
+        {
+          title: "Correções.",
+          text: "Uma transferência ou um empréstimo agendado já não faz o jogo ir abaixo dias depois. O jogador de uma equipa B pode ser transferido de imediato, um jogador sem clube pode ser contratado logo depois de carregar um jogo gravado, e as transferências já não são recusadas numa nova carreira de ligas pequenas.",
+        },
+      ],
       "0.6.2": [
         {
           title: "Observação.",

@@ -5411,6 +5411,44 @@ export const fr: Strings = {
     link: "Nouveautés",
     command: "Nouveautés de cette version",
     versions: {
+      "0.6.3": [
+        {
+          title: "Automatisations.",
+          text: "L'éditeur agit tout seul dans votre carrière, le lundi, les jours de match ou en début de saison\u00a0: il régénère l'équipe, complète un budget, maintient une valeur ou vous signale les contrats qui arrivent à leur terme. Elles se trouvent dans la vue Modifications.",
+        },
+        {
+          title: "Scénarios et packs.",
+          text: "Ouvrez un championnat aux joueurs étrangers, donnez le même argent à tous les clubs ou rendez aux stars leurs 18 ans, et voyez d'abord ce qui va changer. Gardez vos propres modifications dans un pack et partagez-le avec d'autres carrières.",
+        },
+        {
+          title: "Carrière réaliste.",
+          text: "Masquez les potentiels et les attributs cachés, ne voyez que ce que savent vos recruteurs et fermez ce que vous ne voulez pas modifier. Elle s'active dans les paramètres, pour chaque carrière séparément.",
+        },
+        {
+          title: "Statistiques.",
+          text: "Ce que les joueurs ont fait cette saison\u00a0: des colonnes dans la liste, un onglet Statistiques dans le profil avec les moyennes du championnat, et Rapport qualité-prix dans Recrutement. Ce que vos recruteurs disent d'un joueur figure aussi dans la liste et dans son profil.",
+        },
+        {
+          title: "Transferts.",
+          text: "Choisissez le jour d'un transfert, ajoutez des versements, des primes et un prix de retour, transférez plusieurs joueurs à la fois et modifiez les transferts déjà convenus. L'enregistrement de l'effectif, les permis de travail et les périodes de mercato se modifient aussi.",
+        },
+        {
+          title: "Joueurs.",
+          text: "Copier des joueurs et Composer un joueur, vos propres modèles dans le menu Recettes, et le blocage de valeurs une à une. Le profil marque les attributs que demande un rôle. Les relations, les langues et les promesses se modifient, et les blessures récurrentes se retirent.",
+        },
+        {
+          title: "Staff et clubs.",
+          text: "Les étoiles, la tactique et les tendances d'un entraîneur, et le meilleur staff que permettent les salaires d'un club. D'un club, vous pouvez modifier les contrats de sponsoring, les dettes, la vision, les clubs affiliés, les supporters et les couleurs des maillots.",
+        },
+        {
+          title: "Autres nouveautés.",
+          text: "L'éditeur en chinois traditionnel, et moins de mémoire utilisée à la connexion et au rechargement des données.",
+        },
+        {
+          title: "Corrections.",
+          text: "Un transfert ou un prêt préparé ne fait plus planter le jeu quelques jours plus tard. Un joueur d'une équipe B peut être transféré tout de suite, un joueur libre peut signer dès qu'une partie est chargée, et les transferts ne sont plus refusés dans une nouvelle carrière de petits championnats.",
+        },
+      ],
       "0.6.2": [
         {
           title: "Recrutement.",

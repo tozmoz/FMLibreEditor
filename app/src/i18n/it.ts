@@ -5328,6 +5328,44 @@ export const it: Strings = {
     link: "Novità",
     command: "Novità di questa versione",
     versions: {
+      "0.6.3": [
+        {
+          title: "Automazioni.",
+          text: "L'editor fa da solo alcune cose nella tua carriera, il lunedì, nei giorni di partita o a inizio stagione: rigenera la squadra, aumenta un budget, mantiene un valore o ti segnala i contratti in scadenza. Le trovi nella vista Modifiche.",
+        },
+        {
+          title: "Scenari e pacchetti.",
+          text: "Apri un campionato ai giocatori stranieri, dai a tutte le società gli stessi soldi o riporta le stelle a 18 anni, e guarda prima che cosa cambierà. Conserva le tue modifiche in un pacchetto e condividilo con altre carriere.",
+        },
+        {
+          title: "Carriera realistica.",
+          text: "Nascondi i potenziali e gli attributi nascosti, vedi solo ciò che sanno i tuoi osservatori e chiudi ciò che non vuoi modificare. Si attiva nelle impostazioni, per ogni carriera separatamente.",
+        },
+        {
+          title: "Statistiche.",
+          text: "Che cosa hanno fatto i giocatori in questa stagione: colonne nell'elenco, una scheda Statistiche nel profilo con le medie del campionato e Qualità-prezzo in Osservatori. Anche ciò che i tuoi osservatori dicono di un giocatore è nell'elenco e nel suo profilo.",
+        },
+        {
+          title: "Trasferimenti.",
+          text: "Scegli il giorno di un trasferimento, aggiungi rate, bonus e un prezzo per il controriscatto, trasferisci più giocatori insieme e modifica i trasferimenti già concordati. Si possono modificare anche la registrazione della rosa, i permessi di lavoro e le finestre trasferimenti.",
+        },
+        {
+          title: "Giocatori.",
+          text: "Copia da giocatori e Crea un giocatore, modelli tuoi nel menu Ricette e il congelamento di singoli valori. Il profilo segna gli attributi richiesti da un ruolo. Rapporti, lingue e promesse si possono modificare, e gli infortuni ricorrenti rimuovere.",
+        },
+        {
+          title: "Staff e società.",
+          text: "Le stelle, la tattica e le inclinazioni di un preparatore, e lo staff migliore che gli stipendi di una società permettono. Di una società si possono modificare sponsorizzazioni, debiti, visione, club affiliati, tifosi e colori delle divise.",
+        },
+        {
+          title: "Altre novità.",
+          text: "L'editor in cinese tradizionale e meno memoria usata durante la connessione e la ricarica dei dati.",
+        },
+        {
+          title: "Correzioni.",
+          text: "Un trasferimento o un prestito organizzato non manda più in crash il gioco giorni dopo. Un giocatore di una squadra B può essere trasferito subito, uno svincolato può essere ingaggiato appena caricato un salvataggio, e in una nuova carriera di campionati minori i trasferimenti non vengono più rifiutati.",
+        },
+      ],
       "0.6.2": [
         {
           title: "Osservatori.",

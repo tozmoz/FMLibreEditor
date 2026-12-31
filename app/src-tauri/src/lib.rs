@@ -141,11 +141,12 @@ struct Connection {
     automations: AutomationFile,
     seen_to: Option<(FmDate, u32)>,
     /// The rules of the career's realistic mode, by which the rows of the lists are covered (see `cover_lists`), how
-    /// many players the user's scouts know well, none where that is not read, and the players of the user's own clubs,
-    /// read while the rows are covered.
+    /// many players the user's scouts know well, none where that is not read, the players of the user's own clubs, read
+    /// while the rows are covered, and whether `cover_lists` has been through them.
     realistic: RealisticFile,
     scouts: Option<usize>,
     own_players: HashSet<u32>,
+    covered: bool,
     /// The game's day when the players, the staff and the clubs were read.
     lists_day: Option<FmDate>,
     /// The mass edit last previewed, until it is applied or replaced.
@@ -1215,6 +1216,7 @@ impl Connection {
             // Until they are looked for: so nothing the rules close is written meanwhile.
             scouts: Some(0),
             own_players: HashSet::new(),
+            covered: false,
             lists_day,
             mass: None,
             template: None,
@@ -1588,6 +1590,8 @@ impl Connection {
         self.automations = open_automations(folders, Some(&key), self.file.is_some());
         self.next_id = self.log.iter().filter_map(|logged| logged.batch).max().unwrap_or(0) + 1;
         self.check_earlier();
+        // The rows have the game's own values until the record had them: what goes back here is not to cover them.
+        self.covered = covered;
         let refrozen = self.restore_frozen(path);
         if !covered {
             self.take_record();
@@ -1845,6 +1849,7 @@ impl Connection {
         let target =
             self.players.get(uid).map(|player| player.target()).ok_or_else(|| not_found(Entity::Player, uid))?;
         let potential = self.session.field(Entity::Player, POTENTIAL)?;
+        let told = !self.session.hides(&potential);
         let values = self.session.read_fields(&target, &[field, potential])?;
         let (Some(now), Some(most)) = (values[0], values[1]) else {
             return Err(Failure::new("development.targetLow", "His current ability cannot be read."));
@@ -1855,7 +1860,7 @@ impl Connection {
         }
         if ability > most.min(200) {
             let failure = Failure::new("development.targetHigh", "That is above his potential.");
-            return Err(failure.with("potential", most));
+            return Err(if told { failure.with("potential", most) } else { failure });
         }
         let pace = development::pace_to(now, ability, days);
         let per_month = u16::try_from(pace).ok().filter(|&pace| development::offered(pace)).ok_or_else(|| {
@@ -3231,7 +3236,8 @@ impl Connection {
     }
 
     /// Works out what the fee `fee` of moving the player from the club `from` to the club `to` does to their money:
-    /// none for no fee. Frozen money of the club that pays stays as it is: the freeze would put it back.
+    /// none for no fee. Frozen money of the club that pays stays as it is: the freeze would put it back. Not while the
+    /// freeze waits (see `hold_money`).
     fn plan_fee(&self, from: u32, to: u32, fee: Option<i64>) -> Result<Option<FeePlan>, Failure> {
         // A free agent has no club to pay.
         let Some(fee) = fee.filter(|&fee| fee > 0 && from != 0) else {
@@ -3240,7 +3246,8 @@ impl Connection {
         let buyer = self.clubs.get(to).ok_or_else(|| not_found(Entity::Club, to))?;
         let seller = self.clubs.get(from).ok_or_else(|| not_found(Entity::Club, from))?;
         let mut plan = self.session.plan_fee(buyer, seller, fee)?;
-        if let Some(money) = plan.buyer.as_mut().filter(|money| self.frozen.money.contains_key(&money.club)) {
+        let holds = self.session.group_lock(ChangeGroup::Clubs).is_none();
+        if let Some(money) = plan.buyer.as_mut().filter(|money| holds && self.frozen.money.contains_key(&money.club)) {
             money.balance.after = money.balance.before;
         }
         Ok(Some(plan))
@@ -3606,6 +3613,7 @@ impl Connection {
             });
             self.player_name(leaver)
         });
+        self.cover_moved(&rows.iter().map(|row| row.uid).collect::<Vec<u32>>());
         let permits = done.permits().map(|uid| self.player_name(uid)).collect();
         let no_permit = done.no_permit.iter().map(|&uid| self.player_name(uid)).collect();
         let before = LoggedMove { done: done.clone(), rows, paid };
@@ -3644,6 +3652,7 @@ impl Connection {
             player.contract_expires = None;
             player.wage = None;
         });
+        self.cover_moved(&[done.player]);
         let change = Change {
             entity: Entity::Player,
             uid: done.player,
@@ -3714,6 +3723,7 @@ impl Connection {
                     self.balance_moved(moved.done.from_club);
                     self.balance_moved(moved.done.to_club);
                 }
+                let uids: Vec<u32> = moved.rows.iter().map(|row| row.uid).collect();
                 for row in moved.rows {
                     self.players.update(row.uid, |player| {
                         player.club = row.club;
@@ -3722,6 +3732,7 @@ impl Connection {
                         player.wage = row.wage;
                     });
                 }
+                self.cover_moved(&uids);
             }
             Some(Undo::Arranged(done)) => {
                 self.session.undo_arranged_transfer(&done).map_err(|err| match err {
@@ -6450,7 +6461,8 @@ async fn export_staff(
 ) -> Result<ExportReport, Failure> {
     let orders = sort_keys(order, orders);
     export_list(app, "staff", format, move |connection, header, out| {
-        let filter = filter.unwrap_or_default();
+        let mut filter = filter.unwrap_or_default();
+        filter.cover(&connection.session.realistic());
         let mut hits = connection.staff.search(&query);
         hits.retain(|member| filter.matches(member));
         sort_staff_by(&mut hits, &orders);

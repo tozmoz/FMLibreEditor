@@ -5132,6 +5132,44 @@ export const id: Strings = {
     link: "Yang baru",
     command: "Yang baru di versi ini",
     versions: {
+      "0.6.3": [
+        {
+          title: "Otomatisasi.",
+          text: "Editor melakukan berbagai hal sendiri di kariermu, setiap Senin, pada hari pertandingan, atau di awal musim: menyegarkan tim, menambah anggaran, menjaga sebuah nilai, atau memberitahumu kontrak yang akan habis. Semuanya ada di tab Perubahan.",
+        },
+        {
+          title: "Skenario dan paket.",
+          text: "Buka liga untuk pemain asing, beri semua klub uang yang sama, atau jadikan para bintang kembali berusia 18 tahun, dan lihat dulu apa yang akan berubah. Simpan perubahanmu sendiri sebagai paket dan bagikan ke karier lain.",
+        },
+        {
+          title: "Karier realistis.",
+          text: "Sembunyikan potensi dan atribut tersembunyi, lihat hanya yang diketahui pemandu bakatmu, dan tutup yang tidak ingin kamu ubah. Aktifkan di pengaturan, terpisah untuk setiap karier.",
+        },
+        {
+          title: "Statistik.",
+          text: "Apa yang dilakukan pemain musim ini: kolom di daftar, tab Statistik di profil dengan rata-rata liga, dan Sepadan harganya di Pemanduan Bakat. Pendapat pemandu bakatmu tentang seorang pemain juga ada di daftar dan di profilnya.",
+        },
+        {
+          title: "Transfer.",
+          text: "Pilih hari kepindahan, tambahkan cicilan, bonus, dan harga buy back, transfer beberapa pemain sekaligus, dan ubah transfer yang sudah disepakati. Pendaftaran skuad, izin kerja, dan jendela transfer juga bisa diubah.",
+        },
+        {
+          title: "Pemain.",
+          text: "Salin dari pemain dan Rancang pemain, templat buatanmu sendiri di menu Resep, dan pembekuan nilai satu per satu. Profil menandai atribut yang dibutuhkan sebuah peran. Hubungan, bahasa, dan janji bisa diedit, dan cedera kambuhan bisa dihapus.",
+        },
+        {
+          title: "Staf dan klub.",
+          text: "Bintang, taktik, dan kecenderungan seorang pelatih, serta staf terbaik untuk anggaran gaji klub. Kesepakatan sponsor, utang, visi, klub afiliasi, suporter, dan warna seragam klub bisa diedit.",
+        },
+        {
+          title: "Hal baru lainnya.",
+          text: "Editor dalam bahasa Mandarin Tradisional, dan lebih sedikit memori yang terpakai saat menghubungkan dan memuat ulang data.",
+        },
+        {
+          title: "Perbaikan.",
+          text: "Transfer atau peminjaman yang diatur tidak lagi membuat game crash beberapa hari kemudian. Pemain tim B bisa langsung dipindahkan, agen bebas bisa dikontrak begitu save dimuat, dan transfer tidak lagi ditolak di karier baru dengan liga-liga kecil.",
+        },
+      ],
       "0.6.2": [
         {
           title: "Pemanduan Bakat.",

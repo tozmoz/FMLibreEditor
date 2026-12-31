@@ -5384,6 +5384,44 @@ export const de: Strings = {
     link: "Neuigkeiten",
     command: "Neu in dieser Version",
     versions: {
+      "0.6.3": [
+        {
+          title: "Automatisierungen.",
+          text: "Der Editor erledigt in Ihrer Karriere Dinge von selbst, montags, an Spieltagen oder zu Beginn einer Saison: Er regeneriert die Mannschaft, stockt ein Budget auf, hält einen Wert oder meldet auslaufende Verträge. Die Automatisierungen finden Sie unter „Änderungen“.",
+        },
+        {
+          title: "Szenarien und Pakete.",
+          text: "Öffnen Sie eine Liga für ausländische Spieler, geben Sie allen Vereinen gleich viel Geld oder machen Sie die Stars wieder 18, und sehen Sie vorher, was sich ändert. Bewahren Sie Ihre eigenen Änderungen als Paket auf und teilen Sie es mit anderen Karrieren.",
+        },
+        {
+          title: "Realistische Karriere.",
+          text: "Blenden Sie Potenziale und verborgene Attribute aus, sehen Sie nur, was Ihre Scouts wissen, und sperren Sie, was Sie nicht ändern möchten. Eingeschaltet wird sie in den Einstellungen, für jede Karriere einzeln.",
+        },
+        {
+          title: "Statistiken.",
+          text: "Was Spieler in dieser Saison geleistet haben: Spalten in der Liste, im Profil der Tab „Statistiken“ mit dem Durchschnitt der Liga und „Preis-Leistung“ im Scouting. Was Ihre Scouts über einen Spieler sagen, steht ebenfalls in der Liste und in seinem Profil.",
+        },
+        {
+          title: "Transfers.",
+          text: "Wählen Sie den Tag eines Wechsels, vereinbaren Sie Raten, Prämien und einen Rückkaufpreis, transferieren Sie mehrere Spieler auf einmal und ändern Sie bereits vereinbarte Wechsel. Auch Kaderregistrierung, Arbeitserlaubnisse und Transferfenster lassen sich ändern.",
+        },
+        {
+          title: "Spieler.",
+          text: "„Von Spielern kopieren“ und „Spieler entwerfen“, eigene Vorlagen im Menü „Rezepte“ und das Einfrieren einzelner Werte. Ein Profil markiert die Attribute, die eine Rolle verlangt. Beziehungen, Sprachen und Versprechen lassen sich bearbeiten, wiederkehrende Verletzungen entfernen.",
+        },
+        {
+          title: "Mitarbeiter und Vereine.",
+          text: "Sterne, Taktik und Neigungen eines Trainers und der beste Stab für das Gehaltsbudget eines Vereins. Sponsorenverträge, Schulden, Vereinsziele, Partnervereine, Fans und Trikotfarben eines Vereins lassen sich bearbeiten.",
+        },
+        {
+          title: "Außerdem neu.",
+          text: "Der Editor auf Traditionellem Chinesisch und weniger Speicherbedarf beim Verbinden und beim Neuladen der Daten.",
+        },
+        {
+          title: "Korrekturen.",
+          text: "Ein vereinbarter Transfer oder eine Leihe bringt das Spiel nicht mehr Tage später zum Absturz. Ein Spieler einer B-Mannschaft kann sofort wechseln, ein vertragsloser Spieler gleich nach dem Laden eines Spielstands verpflichtet werden, und in einer neuen Karriere mit kleinen Ligen werden Transfers nicht mehr abgelehnt.",
+        },
+      ],
       "0.6.2": [
         {
           title: "Scouting.",

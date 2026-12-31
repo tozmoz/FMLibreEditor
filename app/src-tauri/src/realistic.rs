@@ -227,6 +227,7 @@ impl Connection {
     /// Reads what the user's scouts know, and covers the rows of the lists as the career's rules say. Called once the
     /// lists were read and the record of the players' development has had their values.
     pub(crate) fn cover_lists(&mut self) {
+        self.covered = true;
         let reports = self.session.scout_reports(self.staff.iter(), &self.players);
         self.scouts = reports.as_ref().map(|reports| reports.values().filter(|view| view.is_well_known()).count());
         fill_scouted(&mut self.players, &reports.unwrap_or_default());
@@ -253,10 +254,12 @@ impl Connection {
         }
     }
 
-    /// Covers the row of the person `uid` again, once a value the game holds was put in it.
+    /// Covers the row of the person `uid` again, once a value the game holds was put in it. Not before the lists were
+    /// covered: until then nobody is known to be the user's own, and the record of the players' development has yet to
+    /// have the rows' values.
     pub(crate) fn cover_row(&mut self, entity: Entity, uid: u32) {
         let rules = self.session.realistic();
-        if !rules.covers() {
+        if !self.covered || !rules.covers() {
             return;
         }
         match entity {
@@ -271,11 +274,50 @@ impl Connection {
         }
     }
 
-    /// The players of the clubs the user's managers run: those the clubs' teams list, one on loan there among them, and
-    /// those under contract there.
+    /// Shows the players `uids`, who have just changed clubs, as the rules say now: one who has come to a club of the
+    /// user's as one of the user's own, one who has left it as the scouts know him.
+    pub(crate) fn cover_moved(&mut self, uids: &[u32]) {
+        if !self.covered || !self.session.realistic().asks_scouts() {
+            return;
+        }
+        self.own_players = self.read_own_players();
+        for &uid in uids {
+            self.read_withheld(uid);
+            self.cover_row(Entity::Player, uid);
+        }
+    }
+
+    /// Puts what the rules can keep from the row of the player `uid` into it again, as the game has it.
+    fn read_withheld(&mut self, uid: u32) {
+        let Some(target) = self.players.get(uid).map(|player| player.target()) else {
+            return;
+        };
+        let rules = self.session.realistic();
+        let mut fields = self.session.fields(Entity::Player);
+        fields.retain(|field| rules.withholds(Entity::Player, &field.key));
+        let Ok(values) = self.session.read_fields(&target, &fields) else {
+            return;
+        };
+        self.players.update(uid, |player| {
+            for (field, value) in fields.iter().zip(values) {
+                let Some(value) = value else { continue };
+                // The rows keep attributes as FM shows them, as in `note_value`.
+                let value = if field.key.starts_with("attribute.") { field.scale.shown(value) } else { value };
+                player.note_change(&field.key, value);
+            }
+        });
+    }
+
+    /// The players of the clubs the user's managers run: those the clubs' teams list, one on loan there among them,
+    /// those of the teams of other clubs they run (a B team is a club of its own to the game, see
+    /// `Session::linked_teams`), and those under contract there.
     fn read_own_players(&self) -> HashSet<u32> {
         let clubs = self.human_clubs.iter().filter_map(|&uid| self.clubs.get(uid));
-        let teams = clubs.filter_map(|club| self.session.club_teams(club, &self.players).ok()).flatten();
+        let teams = clubs.flat_map(|club| {
+            let linked = self.session.linked_teams(club, &self.clubs).into_iter();
+            let linked = linked.filter_map(|link| self.session.club_team_at(link.club, link.index, &self.players).ok());
+            self.session.club_teams(club, &self.players).unwrap_or_default().into_iter().chain(linked)
+        });
         let listed = teams.flat_map(|team| team.players).map(|member| member.uid);
         let of_club = |player: &&PlayerSummary| player.club_uid.is_some_and(|club| self.human_clubs.contains(&club));
         listed.chain(self.players.iter().filter(of_club).map(|player| player.uid)).collect()

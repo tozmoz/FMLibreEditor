@@ -223,7 +223,8 @@ impl Connection {
                 hits.filter(|p| wanted(p.uid) && filter.matches(p)).map(Subject::Player).collect()
             }
             Entity::Staff => {
-                let filter = filters.staff_filter.unwrap_or_default();
+                let mut filter = filters.staff_filter.unwrap_or_default();
+                filter.cover(&self.session.realistic());
                 let hits = self.staff.search(query).into_iter();
                 hits.filter(|s| wanted(s.uid) && filter.matches(s)).map(Subject::Staff).collect()
             }
